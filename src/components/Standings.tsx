@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import type { Movement } from '../tournament/movement'
 import { CATEGORIES, pairCategories, pairNames, type Category } from '../tournament/pairs'
 import { formatResult } from '../tournament/results'
-import { combinedStandings, computeStandings, rankSubset } from '../tournament/standings'
+import { combinedStandings, computeStandings, rankSubset, signedImps, type ScoringMode } from '../tournament/standings'
+import ScoringToggle from './ScoringToggle'
 import { isHowell, pairNumbers } from '../tournament/movement'
 import type { Tournament } from '../tournament/storage'
 import { BoardMeta } from './BoardHeader'
@@ -20,12 +21,14 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
   const [side, setSide] = useState<Side>('ns')
   const [board, setBoard] = useState<number | null>(null)
   const [category, setCategory] = useState<Category | null>(null)
+  const [mode, setMode] = useState<ScoringMode>('imp') // varsayılan: IMP
+  const imp = mode === 'imp'
 
   const howell = isHowell(m)
   const st = useMemo(() => {
     const { ns, ew } = pairNumbers(m)
-    return howell ? combinedStandings(tournament.results, ns) : computeStandings(tournament.results, ns, ew)
-  }, [tournament.results, m, howell])
+    return howell ? combinedStandings(tournament.results, ns, mode) : computeStandings(tournament.results, ns, ew, mode)
+  }, [tournament.results, m, howell, mode])
 
   const pairSide = howell || side === 'ns' ? 'NS' : 'EW'
   const names = tournament.names
@@ -33,7 +36,7 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
   // bu tarafta kullanılan kategoriler (filtre butonları için)
   const usedCategories = CATEGORIES.filter(c => all.some(s => pairCategories(names, pairSide, s.pair).includes(c)))
   const activeCategory = category && usedCategories.includes(category) ? category : null
-  const list = activeCategory ? rankSubset(all, p => pairCategories(names, pairSide, p).includes(activeCategory)) : all
+  const list = activeCategory ? rankSubset(all, p => pairCategories(names, pairSide, p).includes(activeCategory), mode) : all
   const prefix = howell ? 'Çift' : side === 'ns' ? 'K-G' : 'D-B'
   const playedBoards = [...st.boards.keys()]
   const selected = board !== null ? st.boards.get(board) : undefined
@@ -44,11 +47,15 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
       <BackButton onClick={back}>{backLabel}</BackButton>
       {banner}
 
-      <Card>
-        <div className="text-lg font-bold">{tournament.name}</div>
-        <div className="text-sm text-slate-500">
-          Sıralama · matchpoint yüzdesi{howell ? ' · Howell (tek sıralama)' : ''}
+      <Card className="flex items-center justify-between gap-3">
+        <div>
+          <div className="text-lg font-bold">{tournament.name}</div>
+          <div className="text-sm text-slate-500">
+            Sıralama · {imp ? 'IMP (Butler)' : 'matchpoint yüzdesi'}
+            {howell ? ' · Howell (tek sıralama)' : ''}
+          </div>
         </div>
+        <ScoringToggle mode={mode} onChange={setMode} className="shrink-0" />
       </Card>
 
       {!howell && (
@@ -94,8 +101,8 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
               <tr>
                 <th className="px-3 py-2">Sıra</th>
                 <th className="px-3 py-2">Oyuncular</th>
-                <th className="px-3 py-2 text-right">MP</th>
-                <th className="px-3 py-2 text-right">%</th>
+                <th className="px-3 py-2 text-right">{imp ? 'Ort.' : 'MP'}</th>
+                <th className="px-3 py-2 text-right">{imp ? 'IMP' : '%'}</th>
               </tr>
             </thead>
             <tbody>
@@ -110,8 +117,12 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
                       {` · ${s.boards} board`}
                     </div>
                   </td>
-                  <td className="px-3 py-3 text-right text-sm">{s.top > 0 ? `${s.mp}/${s.top}` : '–'}</td>
-                  <td className="px-3 py-3 text-right text-lg font-bold">{s.top > 0 ? s.percent.toFixed(2) : '–'}</td>
+                  <td className="px-3 py-3 text-right text-sm">
+                    {s.top === 0 ? '–' : imp ? (s.imps / s.boards).toFixed(2) : `${s.mp}/${s.top}`}
+                  </td>
+                  <td className="px-3 py-3 text-right text-lg font-bold">
+                    {s.top === 0 ? '–' : imp ? signedImps(s.imps) : s.percent.toFixed(2)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -153,7 +164,7 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
                   <th className="py-1">D-B</th>
                   <th className="py-1">Kontrat</th>
                   <th className="py-1 text-right">Skor</th>
-                  <th className="py-1 text-right">MP</th>
+                  <th className="py-1 text-right">{imp ? 'IMP' : 'MP'}</th>
                 </tr>
               </thead>
               <tbody>
@@ -163,11 +174,16 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
                     <td className="py-2">{r.ew}</td>
                     <td className="py-2">{formatResult(r)}</td>
                     <td className="py-2 text-right font-medium">{r.nsScore > 0 ? `+${r.nsScore}` : r.nsScore}</td>
-                    <td className="py-2 text-right text-slate-600">{r.nsMP}–{r.ewMP}</td>
+                    <td className="py-2 text-right text-slate-600">
+                      {imp ? `${signedImps(r.nsIMP)} / ${signedImps(r.ewIMP)}` : `${r.nsMP}–${r.ewMP}`}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            {imp && selected[0].top > 0 && (
+              <p className="mt-2 text-xs text-slate-500">Datum (ortalama K-G skoru): {selected[0].datum}</p>
+            )}
             {selected[0].top === 0 && (
               <p className="mt-2 text-xs text-slate-500">Bu board henüz tek masada girildi, puanlanmadı.</p>
             )}
@@ -176,8 +192,10 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
       </Card>
 
       <p className="px-1 text-xs text-slate-500">
-        Her boardda geçtiğin her skor için 2, eşit olduğun her skor için 1 puan alırsın. Yüzde = toplam puan / alınabilecek
-        en yüksek puan. {howell ? 'Howell’de tüm çiftler tek listede sıralanır.' : 'K-G ve D-B ayrı sıralanır.'}
+        {imp
+          ? 'IMP: her boardda K-G skorlarının ortalaması (datum; 5+ masada en yüksek ve en düşük hariç) alınır, skorunun datumdan farkı IMP tablosuyla puana çevrilir. Sıralama toplam IMP’ye göredir.'
+          : 'Yüzde: her boardda geçtiğin her skor için 2, eşit olduğun her skor için 1 puan alırsın. Yüzde = toplam puan / alınabilecek en yüksek puan.'}{' '}
+        {howell ? 'Howell’de tüm çiftler tek listede sıralanır.' : 'K-G ve D-B ayrı sıralanır.'}
       </p>
     </div>
   )

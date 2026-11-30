@@ -117,3 +117,42 @@ describe('Sabit masalar: sıralama', () => {
     expect(st.ew[0]).toMatchObject({ pair: 2, percent: 100 })
   })
 })
+
+describe('IMP (Butler)', () => {
+  it('IMP tablosu', async () => {
+    const { toImps } = await import('./standings')
+    expect([0, 10, 20, 40, 50, 420, 500, 1430, 4000, 5000].map(toImps)).toEqual([0, 0, 1, 1, 2, 9, 11, 16, 24, 24])
+    expect(toImps(-620)).toBe(-12)
+  })
+
+  it('datum: ortalama, 5+ sonuçta en yüksek/en düşük hariç, 10a yuvarlanır', async () => {
+    const { datumOf } = await import('./standings')
+    expect(datumOf([420, -50])).toBe(190) // (420-50)/2 = 185 → 190
+    expect(datumOf([420, 450, 420, -100, 1430])).toBe(430) // 420,420,450 → 430
+  })
+
+  it('sıralama toplam IMPye göre', async () => {
+    const { computeStandings } = await import('./standings')
+    const r = (board: number, ns: number, ew: number, nsScore: number) =>
+      ({ board, round: 1, table: ns, ns, ew, passed: false, nsScore, enteredAt: 0 }) as const
+    const results = {
+      '1-1': r(1, 1, 1, 420),
+      '1-2': r(1, 2, 2, -50),
+      '2-1': r(2, 1, 1, -100),
+      '2-2': r(2, 2, 2, 100),
+    }
+    const imp = computeStandings(results, [1, 2], [1, 2], 'imp')
+    // board 1: datum 190 → K-G1 +230 = +6, K-G2 -240 = -6; board 2: datum 0 → K-G1 -3, K-G2 +3
+    expect(imp.ns.map(s => [s.pair, s.imps, s.place])).toEqual([
+      [1, 3, '1'],
+      [2, -3, '2'],
+    ])
+    expect(imp.ew.map(s => [s.pair, s.imps])).toEqual([
+      [2, 3],
+      [1, -3],
+    ])
+    // aynı sonuçlar MP'de berabere
+    const mp = computeStandings(results, [1, 2], [1, 2], 'mp')
+    expect(mp.ns.map(s => s.place)).toEqual(['1=', '1='])
+  })
+})

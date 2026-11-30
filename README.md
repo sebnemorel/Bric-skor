@@ -148,3 +148,9 @@ update public.app_admin
 set td_hash = extensions.crypt('SIFRE', extensions.gen_salt('bf')), td_failures = 0
 where id = 1;
 ```
+
+## Puanlama
+
+Sıralama varsayılan olarak **IMP (Butler)** ile hesaplanır: her boardda K-G skorlarının ortalaması (datum; 5 ve daha fazla
+sonuçta en yüksek ve en düşük hariç, 10'a yuvarlanmış) alınır, her skorun datumdan farkı standart IMP tablosuyla puana
+çevrilir. Sıralama ekranındaki **IMP | Yüzde** düğmesiyle klasik matchpoint yüzdesine geçilebilir.

@@ -6,7 +6,8 @@ import { createMovement, isHowell, pairNumbers, type Movement } from '../tournam
 import { nameSide, pairLabel, pairNames, type PairNames, type Side } from '../tournament/pairs'
 import { formatResult, resultKey, type Results } from '../tournament/results'
 import { progressCount } from './progress'
-import { combinedStandings, computeStandings, type Standing } from '../tournament/standings'
+import ScoringToggle from '../components/ScoringToggle'
+import { combinedStandings, computeStandings, signedImps, type ScoringMode, type Standing } from '../tournament/standings'
 import { useTimer } from '../timer/useTimer'
 import TimerControl from './TimerControl'
 import type { TdTournament } from './tdStorage'
@@ -92,12 +93,13 @@ function ProgressGrid({ m, results, currentRound, openBoard }: {
   )
 }
 
-function StandingList({ title, list, side, howell, names }: {
+function StandingList({ title, list, side, howell, names, mode }: {
   title: string
   list: Standing[]
   side: Side
   howell: boolean
   names: PairNames
+  mode: ScoringMode
 }) {
   return (
     <div>
@@ -111,7 +113,7 @@ function StandingList({ title, list, side, howell, names }: {
                 <span className="font-semibold">{pairLabel(howell, side, s.pair)}</span>{' '}
                 <span className="text-slate-600">{pairNames(names, nameSide(howell, side), s.pair)}</span>
               </td>
-              <td className="py-1.5 text-right font-semibold tabular-nums">{s.top > 0 ? `%${s.percent.toFixed(1)}` : ''}</td>
+              <td className="py-1.5 text-right font-semibold tabular-nums">{s.top === 0 ? '' : mode === 'imp' ? `${signedImps(s.imps)} IMP` : `%${s.percent.toFixed(1)}`}</td>
             </tr>
           ))}
         </tbody>
@@ -128,6 +130,7 @@ export default function LiveTab({ td, onFinished }: { td: TdTournament; onFinish
   const [editBoard, setEditBoard] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
+  const [mode, setMode] = useState<ScoringMode>('imp') // varsayılan: IMP
   const finished = Boolean(td.finished)
 
   if (editBoard !== null) {
@@ -149,7 +152,7 @@ export default function LiveTab({ td, onFinished }: { td: TdTournament; onFinish
 
   const { done, total } = progressCount(m, results)
   const { ns, ew } = pairNumbers(m)
-  const st = howell ? combinedStandings(results, ns) : computeStandings(results, ns, ew)
+  const st = howell ? combinedStandings(results, ns, mode) : computeStandings(results, ns, ew, mode)
   const allBoards = [...new Set(m.rounds.flat().flatMap(a => a.boards))].sort((x, y) => x - y)
   const suggested = Math.round(td.boardsPerRound * MINUTES_PER_BOARD)
 
@@ -240,13 +243,16 @@ export default function LiveTab({ td, onFinished }: { td: TdTournament; onFinish
         </div>
 
         <section className="h-fit space-y-4 rounded-2xl bg-white p-4 shadow-sm">
-          <h2 className="text-lg font-bold">Canlı sıralama</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-bold">Canlı sıralama</h2>
+            <ScoringToggle mode={mode} onChange={setMode} />
+          </div>
           {howell ? (
-            <StandingList title="Bütün çiftler" list={st.ns} side="NS" howell names={names} />
+            <StandingList title="Bütün çiftler" list={st.ns} side="NS" howell names={names} mode={mode} />
           ) : (
             <>
-              <StandingList title="Kuzey-Güney" list={st.ns} side="NS" howell={false} names={names} />
-              <StandingList title="Doğu-Batı" list={st.ew} side="EW" howell={false} names={names} />
+              <StandingList title="Kuzey-Güney" list={st.ns} side="NS" howell={false} names={names} mode={mode} />
+              <StandingList title="Doğu-Batı" list={st.ew} side="EW" howell={false} names={names} mode={mode} />
             </>
           )}
         </section>

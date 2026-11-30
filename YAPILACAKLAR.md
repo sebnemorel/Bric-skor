@@ -22,7 +22,6 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 ## Sonra
 
 - [ ] Android uygulaması (Capacitor ile Play Store)
-- [ ] IMP hesaplama (takım turnuvaları için)
 - [ ] Howell'i 5-8 çifte genişletmek (şu an sadece 4 çift / 2 masa)
 - [ ] 3 çiftlik akşamlar (1,5 masa) için çözüm
 - [ ] Sonuçları dışa aktarma: PDF / Excel / WhatsApp'ta paylaşma
@@ -69,3 +68,5 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [ ] Sonuçları yazdır / PDF / Excel
 - [ ] Telefonun tur göstergesi hakemin başlattığı tura kendiliğinden geçsin
 - [x] Oyuncu ve çiftlerde birden fazla kategori (Erkek kategorisi eklendi)
+- [x] IMP puanlama (Butler/datum), varsayılan; yüzde (MP) seçilebilir
+- [ ] İstenirse: çapraz IMP (cross-IMP) seçeneği
