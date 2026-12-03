@@ -1,17 +1,8 @@
 // Hakem paneli · Turnuva kurulumu: hareket, çift/board sayısı ve çiftlerin oyuncuları (numarayla).
 import { useState } from 'react'
 import { createTournament, newAdminSecret, setBye, upsertPair, type Player } from '../cloud/api'
-import {
-  availableKinds,
-  createMovement,
-  isHowell,
-  MAX_PAIRS,
-  MAX_STATIONARY_BOARDS,
-  MIN_PAIRS,
-  pairNumbers,
-  type CustomMovementData,
-  type MovementKind,
-} from '../tournament/movement'
+import { isHowell, MAX_PAIRS, MAX_STATIONARY_BOARDS, MIN_PAIRS, pairNumbers } from '../tournament/movement'
+import { buildMovement, movementOptions, type MovementOption, type OptionId } from '../tournament/options'
 import {
   CATEGORIES,
   pairCategoriesFromPlayers,
@@ -22,12 +13,6 @@ import {
   type Side,
 } from '../tournament/pairs'
 import type { TdTournament } from './tdStorage'
-
-const KINDS: { id: MovementKind; label: string; hint: string }[] = [
-  { id: 'stationary', label: 'Sabit masalar', hint: 'Çiftler bütün akşam aynı masada, her masa aynı boardları oynar' },
-  { id: 'howell', label: 'Howell', hint: '4–20 çift: herkes herkesle oynar, çiftler masa ve yön değiştirir, tek sıralama' },
-  { id: 'mitchell', label: 'Mitchell', hint: '5+ çift: K-G sabit, D-B ve boardlar her tur yer değiştirir' },
-]
 
 interface Slot {
   text: string
@@ -88,10 +73,10 @@ export default function SetupTab({ players, onCreated }: { players: Player[]; on
   const [name, setName] = useState('Kulüp Turnuvası')
   const [date, setDate] = useState(() => new Date().toLocaleDateString('tr-TR'))
   const [pairText, setPairText] = useState('8')
-  const [kind, setKind] = useState<MovementKind>('stationary')
-  const [totalBoardsText, setTotalBoardsText] = useState('24')
+  const [optId, setOptId] = useState<OptionId>('stationary')
+  const [totalBoardsText, setTotalBoardsText] = useState('24') // sabit masalar: toplam board
   const [bprText, setBprText] = useState('3')
-  const [roundsText, setRoundsText] = useState('')
+  const [totalText, setTotalText] = useState('') // diğer hareketler: istenen toplam board (boş = tam hareket)
   const [pin, setPin] = useState('')
   const [byeSide, setByeSide] = useState<'NS' | 'EW'>('EW')
   const [pairs, setPairs] = useState<Record<string, PairForm>>({})
@@ -104,17 +89,23 @@ export default function SetupTab({ players, onCreated }: { players: Player[]; on
   const boardsPerRound = clamp(Number(bprText) || 1, 1, 8)
 
   const byNo = new Map(players.map(p => [p.mpNo, p]))
-  const kinds = pairValid ? availableKinds(pairCount) : []
-  const valid = pairValid && kinds.includes(kind)
-  const boards = kind === 'stationary' ? totalBoards : boardsPerRound
-  const oddMitchell = kind === 'mitchell' && pairValid && pairCount % 2 === 1
-  const bye = oddMitchell ? { side: byeSide } : null
-  const m = valid ? createMovement(pairCount, boards, kind, null, bye) : null
+  const options = pairValid ? movementOptions(pairCount) : []
+  // istenen toplam boarda göre her hareketin tur sayısı (boşsa tam hareket)
+  const wanted = totalText === '' ? null : Number(totalText)
+  const fit = (o: MovementOption): { rounds: number; why?: string } => {
+    if (o.id === 'stationary' || wanted === null) return { rounds: o.maxRounds }
+    if (wanted % boardsPerRound !== 0) return { rounds: 0, why: `${wanted} board, turda ${boardsPerRound} board'a bölünmüyor` }
+    const r = wanted / boardsPerRound
+    if (r < 1) return { rounds: 0, why: 'en az 1 tur' }
+    if (r > o.maxRounds) return { rounds: 0, why: `en fazla ${o.maxRounds} tur (${o.maxRounds * boardsPerRound} board)` }
+    return { rounds: r }
+  }
+  const opt = options.find(o => o.id === optId && fit(o).rounds > 0) ?? null
+  const rounds = opt ? fit(opt).rounds : 0
+  const built = opt ? buildMovement(opt, pairCount, boardsPerRound, rounds, byeSide, totalBoards) : null
+  const m = built?.m ?? null
   const howell = m ? isHowell(m) : false
-
-  const maxRounds = m ? m.rounds.length : 1
-  const requestedRounds = roundsText === '' ? maxRounds : clamp(Number(roundsText) || maxRounds, 1, maxRounds)
-  const isShortened = Boolean(m && kind !== 'stationary' && requestedRounds < maxRounds)
+  const isShortened = Boolean(opt && opt.id !== 'stationary' && rounds < opt.maxRounds)
 
   const rows: { key: string; side: Side; n: number }[] = []
   if (m) {
@@ -153,49 +144,28 @@ export default function SetupTab({ players, onCreated }: { players: Player[]; on
   const pinOk = pin === '' || /^[0-9]{4,6}$/.test(pin)
   const canCreate = Boolean(m) && name.trim() !== '' && pinOk && duplicates.length === 0 && !unknown && !busy
 
-  const movementLabel = !m
-    ? ''
-    : m.type === 'mitchell'
-      ? 'Tek masa Mitchell (Odd-table)'
-      : m.type === 'skip-mitchell'
-        ? 'Atlamalı Mitchell (Skip Mitchell)'
-        : m.type === 'howell'
-          ? 'Howell'
-          : 'Sabit masalar'
-
   const create = async () => {
     if (!m) return
     setBusy(true)
     setError(null)
     try {
+      if (!built) return
       const adminSecret = newAdminSecret()
-      let movement: MovementKind = kind
-      let movementData: CustomMovementData | undefined
-      if (isShortened) {
-        movement = 'custom'
-        movementData = {
-          oneWinner: howell,
-          rounds: m.rounds.slice(0, requestedRounds).map(r =>
-            // oturan masa: ew boş kalır (K-G eksikse o masada D-B oturur, kimse oynamaz)
-            r.map(a => ({ t: a.table, ns: a.ns, ew: a.ew, b: a.boards })),
-          ),
-        }
-      }
       const input = {
         name: name.trim(),
         date: date.trim(),
         pairCount,
-        boardsPerRound: boards,
-        movement,
-        ...(movementData ? { movementData } : {}),
+        boardsPerRound: built.boardsPerRound,
+        movement: built.movement,
+        ...(built.movementData ? { movementData: built.movementData } : {}),
       }
       const { id, code } = await createTournament({ ...input, adminSecret, pin: pin || undefined })
-      if (!isShortened && bye && bye.side === 'NS') await setBye(id, adminSecret, { side: 'NS', arrived: null })
+      if (built.bye?.side === 'NS') await setBye(id, adminSecret, { side: 'NS', arrived: null })
       for (const r of rows) {
         const i = info(r.key)
         if (i) await upsertPair(id, r.key, i)
       }
-      onCreated({ ...input, id, code, adminSecret, ...(!isShortened && bye ? { bye } : {}) })
+      onCreated({ ...input, id, code, adminSecret, ...(built.bye ? { bye: built.bye } : {}) })
     } catch (e) {
       setError((e as Error).message)
       setBusy(false)
@@ -232,7 +202,6 @@ export default function SetupTab({ players, onCreated }: { players: Player[]; on
             value={pairText}
             onChange={e => {
               setPairText(e.target.value.replace(/\D/g, '').slice(0, 2))
-              setRoundsText('')
             }}
             onBlur={() => {
               if (!pairText) setPairText(String(MIN_PAIRS))
@@ -241,44 +210,72 @@ export default function SetupTab({ players, onCreated }: { players: Player[]; on
           />
         </label>
 
-        <div>
-          <span className="text-sm text-slate-500">Hareket</span>
-          <div className="mt-1 grid grid-cols-3 gap-1.5">
-            {KINDS.map(k => (
-              <button
-                key={k.id}
-                type="button"
-                onClick={() => {
-                  setKind(k.id)
-                  setRoundsText('')
-                }}
-                className={`h-10 rounded-xl border text-sm font-semibold ${
-                  kind === k.id
-                    ? 'border-emerald-700 bg-emerald-700 text-white'
-                    : kinds.includes(k.id)
-                      ? 'border-slate-300 bg-white'
-                      : 'border-slate-200 bg-white text-slate-300'
-                }`}
-              >
-                {k.label}
-              </button>
-            ))}
-          </div>
-          <p className="mt-1 text-xs text-slate-500">{KINDS.find(k => k.id === kind)!.hint}</p>
-          {!valid && (
-            <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">
-              {!pairValid
-                ? `Çift sayısı ${MIN_PAIRS}–${MAX_PAIRS} arasında olmalı.`
-                : kind === 'stationary'
-                  ? 'Sabit masalarda çift sayısı çift olmalı (4, 6, 8…).'
-                  : kind === 'howell'
-                    ? 'Howell 4–20 çift için hazır.'
-                    : 'Mitchell için en az 5 çift gerekir.'}
-            </p>
-          )}
+        <div className="grid grid-cols-2 gap-2">
+          <label className="block">
+            <span className="text-sm text-slate-500">Tur başına board</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-lg"
+              value={bprText}
+              onChange={e => setBprText(e.target.value.replace(/\D/g, '').slice(0, 1))}
+              onBlur={() => setBprText(String(clamp(Number(bprText) || 1, 1, 8)))}
+            />
+          </label>
+          <label className="block">
+            <span className="text-sm text-slate-500">Toplam board</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              placeholder="tam"
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-lg"
+              value={totalText}
+              onChange={e => setTotalText(e.target.value.replace(/\D/g, '').slice(0, 3))}
+            />
+          </label>
         </div>
 
-        {kind === 'stationary' ? (
+        <div>
+          <span className="text-sm text-slate-500">Hareket ({pairValid ? `${Math.ceil(pairCount / 2)} masa` : '—'})</span>
+          {!pairValid && <p className="mt-1 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">Çift sayısı {MIN_PAIRS}–{MAX_PAIRS} arasında olmalı.</p>}
+          <div className="mt-1 space-y-1.5">
+            {options.map(o => {
+              const f = fit(o)
+              const selected = opt?.id === o.id
+              const r = f.rounds
+              const short = o.id !== 'stationary' && r > 0 && r < o.maxRounds
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  disabled={r === 0}
+                  onClick={() => setOptId(o.id)}
+                  className={`block w-full rounded-xl border p-2.5 text-left ${
+                    selected ? 'border-emerald-700 bg-emerald-50 ring-1 ring-emerald-700' : r === 0 ? 'border-slate-200 opacity-50' : 'border-slate-300 bg-white hover:border-slate-400'
+                  }`}
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="font-semibold">
+                      {o.label}
+                      {short && <span className="ml-1 text-xs font-medium text-amber-700">· kısaltılmış</span>}
+                    </span>
+                    <span className="text-xs whitespace-nowrap text-slate-500">
+                      {o.id === 'stationary'
+                        ? `1 tur · ${totalBoards} board`
+                        : r > 0
+                          ? `${r} tur · ${r * boardsPerRound} board`
+                          : f.why}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 text-xs text-slate-500">{o.hint}</div>
+                </button>
+              )
+            })}
+          </div>
+          {pairValid && !opt && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">Bir hareket seç.</p>}
+        </div>
+
+        {opt?.id === 'stationary' && (
           <label className="block">
             <span className="text-sm text-slate-500">Toplam board (her masa hepsini oynar)</span>
             <input
@@ -290,37 +287,9 @@ export default function SetupTab({ players, onCreated }: { players: Player[]; on
               onBlur={() => setTotalBoardsText(String(clamp(Number(totalBoardsText) || 1, 1, MAX_STATIONARY_BOARDS)))}
             />
           </label>
-        ) : (
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block">
-              <span className="text-sm text-slate-500">Tur başına board</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-lg"
-                value={bprText}
-                onChange={e => setBprText(e.target.value.replace(/\D/g, '').slice(0, 1))}
-                onBlur={() => setBprText(String(clamp(Number(bprText) || 1, 1, 8)))}
-              />
-            </label>
-            <label className="block">
-              <span className="text-sm text-slate-500">Tur sayısı (en fazla {maxRounds})</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                placeholder={String(maxRounds)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-lg"
-                value={roundsText}
-                onChange={e => setRoundsText(e.target.value.replace(/\D/g, '').slice(0, 2))}
-                onBlur={() => {
-                  if (roundsText !== '') setRoundsText(String(clamp(Number(roundsText) || maxRounds, 1, maxRounds)))
-                }}
-              />
-            </label>
-          </div>
         )}
 
-        {oddMitchell && valid && (
+        {opt?.byeSide && (
           <div>
             <span className="text-sm text-slate-500">Çift sayısı tek: hangi tarafta eksik çift var?</span>
             <div className="mt-1 grid grid-cols-2 gap-1.5">
@@ -344,16 +313,17 @@ export default function SetupTab({ players, onCreated }: { players: Player[]; on
             <p className="mt-1 text-xs text-slate-500">Eksik çift sonradan gelirse Canlı kontrol'den "Eksik çift geldi" ile eklenir.</p>
           </div>
         )}
-        {m && (
+        {m && opt && (
           <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
             <div className="font-semibold text-slate-900">
-              {movementLabel}
-              {isShortened ? ' · Kısaltılmış' : ''}
+              {opt.label}
+              {isShortened ? ` · kısaltılmış (${rounds}/${opt.maxRounds} tur)` : ''}
             </div>
             <div>
-              {m.tables} masa · {requestedRounds} tur · toplam {requestedRounds * (kind === 'stationary' ? totalBoards : boardsPerRound)} board
-              {requestedRounds > 1 && kind !== 'stationary' ? ' (her masa)' : ''}
+              {m.tables} masa · {m.rounds.length} tur · her masa {m.rounds.length * (opt.id === 'stationary' ? totalBoards : boardsPerRound)} board ·{' '}
+              {howell ? 'tek sıralama' : 'K-G ve D-B ayrı sıralama'}
             </div>
+            {isShortened && <div className="mt-1 text-xs text-amber-800">Kısaltılmış harekette "Eksik çift geldi" kullanılamaz.</div>}
           </div>
         )}
 

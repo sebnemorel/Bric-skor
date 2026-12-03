@@ -83,5 +83,8 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [x] Çıktılar: sonuç listesi (+kategoriler), board frekans tabloları, çift skor kartları, masa yön kartları
 - [x] Eksik çift: tek sayıda çiftte K-G ya da D-B tarafı seçilir; geç gelen çift "Eksik çift geldi" ile
       seçilen turdan itibaren oynar, telefonlar canlı güncellenir (14_bye.sql)
+- [x] Hareket listesi (Mesut'un isteği): çift + tur başına board + toplam board → uygun hareketler listelenir;
+      Mitchell, Skip Mitchell, Relay Mitchell (yeni), Howell, sabit masa; az tur = kısaltılmış
+- [ ] Appendix Mitchell / 3/4 Howell gibi Magic Contest'teki diğer hareketler
 - [ ] Takım ve bireysel turnuvalar, puan ligi
 - [ ] Hakem kararları (ortalama+/−, bölünmüş skor, ceza)
