@@ -176,7 +176,8 @@ export default function SetupTab({ players, onCreated }: { players: Player[]; on
         movementData = {
           oneWinner: howell,
           rounds: m.rounds.slice(0, requestedRounds).map(r =>
-            r.map(a => ({ t: a.table, ns: a.idleEW ? 0 : a.ns, ew: a.idleEW ?? a.ew, b: a.boards })),
+            // oturan masa: ew boş kalır (K-G eksikse o masada D-B oturur, kimse oynamaz)
+            r.map(a => ({ t: a.table, ns: a.ns, ew: a.ew, b: a.boards })),
           ),
         }
       }
@@ -319,7 +320,7 @@ export default function SetupTab({ players, onCreated }: { players: Player[]; on
           </div>
         )}
 
-        {oddMitchell && valid && !isShortened && (
+        {oddMitchell && valid && (
           <div>
             <span className="text-sm text-slate-500">Çift sayısı tek: hangi tarafta eksik çift var?</span>
             <div className="mt-1 grid grid-cols-2 gap-1.5">

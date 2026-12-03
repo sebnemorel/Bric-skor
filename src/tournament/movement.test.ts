@@ -270,3 +270,14 @@ describe('eksik çift ve geç gelen çift', () => {
     expect(m.lateArrival).toBeNull()
   })
 })
+
+describe('kısaltılmış hareket (kurulumda tur sayısı azaltılınca)', () => {
+  it('K-G eksik Mitchell kısaltılınca boş masada oyun yok, eksik K-G listede yok', () => {
+    const full = createMovement(9, 3, 'mitchell', null, { side: 'NS' })
+    const data = { oneWinner: false, rounds: full.rounds.slice(0, 3).map(r => r.map(a => ({ t: a.table, ns: a.ns, ew: a.ew, b: a.boards }))) }
+    const m = createMovement(9, 3, 'custom', data)
+    expect(m.rounds).toHaveLength(3)
+    expect(m.rounds.every(r => r[4].ew === null)).toBe(true)
+    expect(pairNumbers(m).ns).toEqual([1, 2, 3, 4])
+  })
+})
