@@ -72,6 +72,8 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [x] Howell 4–20 çift (herkes herkesle; her çift her seti bir kez; telefon board/çift geçişlerini söylüyor)
 - [x] Magic Contest .bws dosyasından hareket içe aktarma — 03.12.2026 gerçek MC 4.11/4.18 ile denendi (4 masa Relay Mitchell) ✓
 - [x] Magic Contest köprüsü (public/kopru.ps1): yeni skorlar, relay boardlar, tur geçişi MC'ye geçiyor ✓ (BCS gerekmiyor)
-  - Not: MC bir kez aldığı skorun sonradan düzeltilmesini/silinmesini almıyor (Processed/custom_ProcessedMC hiç işaretlenmiyor,
-    yeni satır da güncelleme de yok sayılıyor). Düzeltmeyi hakem MC'de Edit ile yapar; köprü uyarı yazar.
+  - Düzeltme: MC dolu bir sonucu kendiliğinden değiştirmez; sonuçları baştan okurken masa/board için ilk satırı alır.
+    Köprü düzeltmede dosyada tek ve güncel satır bırakır → hakem MC'de eski sonucu siler (ya da MC'yi kapatıp açar),
+    doğrusu kendiliğinden gelir. 03.12.2026 MC 4.18 ile denendi ✓
+  - Turnuva günü sırası: önce MC'de Enter results + Bridgemate ☑, sonra köprü. .bws'yi OneDrive dışında tutmak daha güvenli.
   - Not: Hakem bilgisayarının interneti kesilince köprü bekler, bağlantı gelince devam eder.
