@@ -8,6 +8,7 @@ import McBridgeCard from './McBridgeCard'
 import McImport from './McImport'
 import SetupTab from './SetupTab'
 import LiveTab from './LiveTab'
+import Prints from './Prints'
 import TableQRs from './TableQRs'
 import { loadTd, saveTd, type TdTournament } from './tdStorage'
 
@@ -87,7 +88,7 @@ function QrView({ t }: { t: TdTournament }) {
 }
 
 function Ready({ t, onNew, onFinished }: { t: TdTournament; onNew: () => void; onFinished: () => void }) {
-  const [view, setView] = useState<'live' | 'qr'>('live')
+  const [view, setView] = useState<'live' | 'qr' | 'print'>('live')
 
   return (
     <div className="space-y-6">
@@ -107,6 +108,7 @@ function Ready({ t, onNew, onFinished }: { t: TdTournament; onNew: () => void; o
             [
               ['live', '📊 Canlı kontrol'],
               ['qr', "🔳 Masa QR'ları"],
+              ['print', '🖨 Çıktılar'],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -138,7 +140,7 @@ function Ready({ t, onNew, onFinished }: { t: TdTournament; onNew: () => void; o
       </section>
 
       {t.mc && <McBridgeCard t={t} />}
-      {view === 'live' ? <LiveTab td={t} onFinished={onFinished} /> : <QrView t={t} />}
+      {view === 'live' ? <LiveTab td={t} onFinished={onFinished} /> : view === 'qr' ? <QrView t={t} /> : <Prints t={t} />}
     </div>
   )
 }
