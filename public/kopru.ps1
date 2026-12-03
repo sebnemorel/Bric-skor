@@ -162,6 +162,7 @@ while ($true) {
         $id = [int](New-Cmd $conn 'SELECT @@IDENTITY' @()).ExecuteScalar()
         $state[$key] = @{ id = $id; sig = $sig }
         Say ("Masa {0} · Board {1}: DÜZELTİLDİ → {2} {3}" -f $rec.Table, $rec.Board, $rec.Contract, $rec.Result) 'Yellow'
+        Say ("   !! Magic Contest düzeltmeleri kendisi almaz: sonuç ekranında Round {0}, Masa {1}, Board {2}'yi Edit ile elle düzeltin." -f $rec.Round, $rec.Table, $rec.Board) 'Magenta'
         $changed++
       }
     }
@@ -179,6 +180,7 @@ while ($true) {
         } else { $rd.Close() }
         $state[$key].sig = 'SILINDI'
         Say "Board $key skoru silindi" 'Yellow'
+        Say '   !! Magic Contest silmeyi kendisi almaz: o sonucu Magic Contest''te elle silin.' 'Magenta'
         $changed++
       }
     }

@@ -56,6 +56,11 @@ export default function McBridgeCard({ t }: { t: TdTournament }) {
         Magic Contest'te sonuç ekranında sağ üstteki <b>Bridgemate</b> kutusu işaretli olmalı ("Importing Bridgemate results…").
         "Lock file bulunamadı / BCS" uyarısına <b>Evet</b> de; BCS'yi açmaya gerek yok, köprü onun yerine geçer.
       </p>
+      <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900">
+        <b>Düzeltmeler:</b> Magic Contest, bir kez aldığı skorun sonradan değişmesini kendisi almaz (gerçek Bridgemate'te de
+        düzeltmeyi hakem Magic Contest'te yapar). Burada bir skoru düzeltir ya da silersen, Magic Contest'in sonuç ekranında da
+        o masa/board'u <b>Edit</b> ile elle düzelt. Köprü penceresi hangi masa ve board olduğunu yazar.
+      </p>
     </section>
   )
 }
