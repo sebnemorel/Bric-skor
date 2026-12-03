@@ -8,6 +8,7 @@ import McBridgeCard from './McBridgeCard'
 import McImport from './McImport'
 import SetupTab from './SetupTab'
 import LiveTab from './LiveTab'
+import BigScreen from './BigScreen'
 import Prints from './Prints'
 import TableQRs from './TableQRs'
 import { loadTd, saveTd, type TdTournament } from './tdStorage'
@@ -145,7 +146,22 @@ function Ready({ t, onNew, onFinished }: { t: TdTournament; onNew: () => void; o
   )
 }
 
+const params = new URLSearchParams(window.location.search)
+const bigScreen = params.get('ekran') === '1'
+
 export default function TdPanel() {
+  if (bigScreen) {
+    const t = loadTd()
+    return t ? (
+      <BigScreen td={t} initialMode={params.get('puan') === 'mp' ? 'mp' : 'imp'} />
+    ) : (
+      <p className="p-10 text-center text-lg">Bu bilgisayarda açık turnuva yok. Büyük ekranı hakem panelinden aç.</p>
+    )
+  }
+  return <TdPanelMain />
+}
+
+function TdPanelMain() {
   const [password, setPassword] = useState<string | null>(null)
   const [tab, setTab] = useState<'tournament' | 'players'>('tournament')
   const [players, setPlayers] = useState<Player[]>([])

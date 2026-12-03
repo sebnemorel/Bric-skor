@@ -1,19 +1,20 @@
 // Büyük ekran: salondaki ekrana/projeksiyona yansıtılan tur süresi + canlı sıralama.
+// Ayrı bir pencerede açılır (/hakem?ekran=1); hakem bu sırada panelde çalışmaya devam eder.
 // Liste ekrana sığmazsa sayfa sayfa kendiliğinden döner.
 import { useEffect, useState } from 'react'
+import { isHowell, movementOf, pairNumbers } from '../tournament/movement'
 import { nameSide, pairLabel, pairNames, type PairNames, type Side } from '../tournament/pairs'
-import { signedImps, type ScoringMode, type Standing } from '../tournament/standings'
-import { formatClock, isRunning, remainingSec, urgency, type TimerState } from '../timer/timer'
+import { combinedStandings, computeStandings, signedImps, type ScoringMode, type Standing } from '../tournament/standings'
+import { formatClock, isRunning, remainingSec, urgency } from '../timer/timer'
+import { useTimer } from '../timer/useTimer'
+import { progressCount } from './progress'
+import type { TdTournament } from './tdStorage'
+import { useTdLive } from './useTdLive'
 
-const COLOR = { ok: 'text-white', warn: 'text-amber-300', over: 'text-red-500' } as const
-export type BigView = 'both' | 'clock' | 'standings'
+const COLOR = { ok: 'text-slate-900', warn: 'text-amber-600', over: 'text-red-600' } as const
+type BigView = 'both' | 'clock' | 'standings'
 const PAGE_SECONDS = 12
-
-export interface BigList {
-  title: string
-  side: Side
-  list: Standing[]
-}
+const GROUP = 5 // Magic Contest gibi beşerli gruplar
 
 function useAutoPage(pages: number) {
   const [page, setPage] = useState(0)
@@ -23,6 +24,12 @@ function useAutoPage(pages: number) {
     return () => window.clearInterval(id)
   }, [pages])
   return pages <= 1 ? 0 : page % pages
+}
+
+interface BigList {
+  title: string
+  side: Side
+  list: Standing[]
 }
 
 function Column({ col, rows, page, howell, names, mode }: {
@@ -38,27 +45,33 @@ function Column({ col, rows, page, howell, names, mode }: {
   const shown = col.list.slice(p * rows, p * rows + rows)
   return (
     <div className="min-w-0 flex-1">
-      <div className="mb-[1vh] flex items-baseline justify-between text-[2.2vh] font-semibold text-slate-400">
+      <div className="mb-[1vh] flex items-baseline justify-between border-b-2 border-slate-800 pb-[0.5vh] text-[2.6vh] font-bold">
         <span>{col.title}</span>
         {pages > 1 && (
-          <span>
+          <span className="text-slate-400">
             {p + 1}/{pages}
           </span>
         )}
       </div>
-      <table className="w-full">
+      <table className="w-full table-fixed">
+        <colgroup>
+          <col className="w-[2.8em]" />
+          <col className="w-[4.2em]" />
+          <col />
+        </colgroup>
         <tbody>
-          {shown.map(s => {
-            const scored = s.top > 0 || s.boards > 0
+          {shown.map((s, i) => {
+            const scored = s.boards > 0
+            const gap = i > 0 && (p * rows + i) % GROUP === 0
             return (
-              <tr key={s.pair} className="border-t border-white/10 text-[3.2vh] leading-tight">
-                <td className="w-[2.6em] py-[0.6vh] font-black text-emerald-300 tabular-nums">{scored ? s.place : '–'}</td>
-                <td className="truncate py-[0.6vh]">
-                  <span className="font-bold">{pairLabel(howell, col.side, s.pair)}</span>{' '}
-                  <span className="text-slate-300">{pairNames(names, nameSide(howell, col.side), s.pair)}</span>
+              <tr key={s.pair} className={`text-[2.9vh] leading-tight ${gap ? 'border-t-[2vh] border-white' : ''}`}>
+                <td className="py-[0.35vh] font-black text-emerald-700 tabular-nums">{scored ? s.place : '–'}</td>
+                <td className="py-[0.35vh] text-right font-bold tabular-nums">
+                  {!scored ? '' : mode === 'imp' ? signedImps(s.imps) : s.percent.toFixed(1)}
                 </td>
-                <td className="w-[5em] py-[0.6vh] text-right font-bold tabular-nums">
-                  {!scored ? '' : mode === 'imp' ? signedImps(s.imps) : `%${s.percent.toFixed(1)}`}
+                <td className="truncate py-[0.35vh] pl-[1.2em]">
+                  <span className="text-slate-500">{pairLabel(howell, col.side, s.pair)}</span>{' '}
+                  <span className="font-semibold">{pairNames(names, nameSide(howell, col.side), s.pair)}</span>
                 </td>
               </tr>
             )
@@ -69,57 +82,59 @@ function Column({ col, rows, page, howell, names, mode }: {
   )
 }
 
-export default function BigScreen({ name, timer, now, rounds, lists, howell, names, mode, progress, onClose }: {
-  name: string
-  timer: TimerState | null
-  now: number
-  rounds: number
-  lists: BigList[]
-  howell: boolean
-  names: PairNames
-  mode: ScoringMode
-  progress: { done: number; total: number }
-  onClose: () => void
-}) {
+export default function BigScreen({ td, initialMode }: { td: TdTournament; initialMode: ScoringMode }) {
+  const m = movementOf(td)
+  const howell = isHowell(m)
+  const { results, names, live } = useTdLive(td.id)
+  const { timer, now } = useTimer(td.id)
   const [view, setView] = useState<BigView>('both')
+  const [mode, setMode] = useState<ScoringMode>(initialMode)
 
   useEffect(() => {
-    const el = document.documentElement
-    if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {})
+    document.title = `Büyük ekran · ${td.name}`
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
       if (e.key === '1') setView('both')
       if (e.key === '2') setView('clock')
       if (e.key === '3') setView('standings')
+      if (e.key === 'y' || e.key === 'Y') setMode('mp')
+      if (e.key === 'i' || e.key === 'I') setMode('imp')
+      if (e.key === 'f' || e.key === 'F') toggleFull()
     }
     window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
-    }
-  }, [onClose])
+    return () => window.removeEventListener('keydown', onKey)
+  }, [td.name])
 
-  const rows = view === 'standings' ? 16 : 10
+  const { ns, ew } = pairNumbers(m)
+  const st = howell ? combinedStandings(results, ns, mode) : computeStandings(results, ns, ew, mode)
+  const lists: BigList[] = howell
+    ? [{ title: 'Genel sıralama', side: 'NS', list: st.ns }]
+    : [
+        { title: 'Kuzey-Güney', side: 'NS', list: st.ns },
+        { title: 'Doğu-Batı', side: 'EW', list: st.ew },
+      ]
+  const { done, total } = progressCount(m, results)
+
+  const rows = view === 'standings' ? 15 : 12
   const pages = Math.max(1, ...lists.map(c => Math.ceil(c.list.length / rows)))
   const page = useAutoPage(pages)
 
   const sec = timer ? remainingSec(timer, now) : 0
   const u = urgency(sec)
   const running = timer ? isRunning(timer) : false
-  const roundText = timer ? `Tur ${timer.round}${rounds > 1 ? ` / ${rounds}` : ''}` : ''
-  const clockColor = running ? COLOR[u] : 'text-slate-500'
+  const roundText = timer ? `Tur ${timer.round}${m.rounds.length > 1 ? ` / ${m.rounds.length}` : ''}` : ''
+  const clockColor = running ? COLOR[u] : 'text-slate-400'
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-slate-950 p-[3vh] text-white select-none">
+    <div className="fixed inset-0 flex flex-col bg-white p-[3vh] text-slate-900 select-none">
       {view === 'clock' ? (
         <div className="flex flex-1 flex-col items-center justify-center">
-          <div className="text-[3vw] font-semibold text-slate-400">{name}</div>
+          <div className="text-[3vw] font-semibold text-slate-500">{td.name}</div>
           {timer ? (
             <>
-              <div className="text-[5vw] font-bold text-slate-300">{roundText}</div>
+              <div className="text-[5vw] font-bold text-slate-600">{roundText}</div>
               <div className={`font-mono text-[24vw] leading-none font-black tabular-nums ${clockColor}`}>{formatClock(sec)}</div>
               <div className="mt-4 h-[5vw] text-[3.5vw] font-semibold">
-                {!running ? <span className="text-slate-400">⏸ Durduruldu</span> : u === 'over' ? <span className="text-red-500">Süre doldu</span> : null}
+                {!running ? <span className="text-slate-400">⏸ Durduruldu</span> : u === 'over' ? <span className="text-red-600">Süre doldu</span> : null}
               </div>
             </>
           ) : (
@@ -128,24 +143,25 @@ export default function BigScreen({ name, timer, now, rounds, lists, howell, nam
         </div>
       ) : (
         <>
-          <header className="flex items-center gap-[3vw] border-b border-white/10 pb-[2vh]">
+          <header className="flex items-center gap-[3vw] border-b border-slate-200 pb-[1.5vh]">
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[4vh] font-bold">{name}</div>
-              <div className="text-[2.4vh] text-slate-400">
-                Canlı sıralama · {mode === 'imp' ? 'IMP' : 'Yüzde'} · {progress.done}/{progress.total} skor girildi
+              <div className="truncate text-[4vh] font-bold">{td.name}</div>
+              <div className="text-[2.3vh] text-slate-500">
+                {td.date} · {mode === 'imp' ? 'IMP' : 'Yüzde'} · {done}/{total} skor girildi
+                {!live && ' · bağlanıyor…'}
               </div>
             </div>
             {view === 'both' &&
               (timer ? (
                 <div className="text-right">
-                  <div className="text-[2.6vh] font-semibold text-slate-400">
+                  <div className="text-[2.6vh] font-semibold text-slate-500">
                     {roundText}
                     {!running && ' · durduruldu'}
                   </div>
-                  <div className={`font-mono text-[11vh] leading-none font-black tabular-nums ${clockColor}`}>{formatClock(sec)}</div>
+                  <div className={`font-mono text-[10vh] leading-none font-black tabular-nums ${clockColor}`}>{formatClock(sec)}</div>
                 </div>
               ) : (
-                <div className="text-[2.6vh] text-slate-500">Süre başlatılmadı</div>
+                <div className="text-[2.6vh] text-slate-400">Süre başlatılmadı</div>
               ))}
           </header>
           <div className="flex min-h-0 flex-1 gap-[4vw] pt-[2vh]">
@@ -156,7 +172,7 @@ export default function BigScreen({ name, timer, now, rounds, lists, howell, nam
         </>
       )}
 
-      <div className="absolute right-[2vh] bottom-[2vh] flex gap-2 opacity-40 transition hover:opacity-100">
+      <div className="absolute right-[2vh] bottom-[2vh] flex flex-wrap justify-end gap-2 opacity-25 transition hover:opacity-100">
         {(
           [
             ['both', 'Saat + sıralama'],
@@ -168,15 +184,23 @@ export default function BigScreen({ name, timer, now, rounds, lists, howell, nam
             key={id}
             type="button"
             onClick={() => setView(id)}
-            className={`rounded-full px-4 py-2 text-sm ${view === id ? 'bg-white text-slate-900' : 'bg-white/10 text-slate-300'}`}
+            className={`rounded-full px-4 py-2 text-sm ${view === id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}
           >
             {label}
           </button>
         ))}
-        <button type="button" onClick={onClose} className="rounded-full bg-white/10 px-4 py-2 text-sm text-slate-300">
-          Kapat (Esc)
+        <button type="button" onClick={() => setMode(mode === 'imp' ? 'mp' : 'imp')} className="rounded-full bg-slate-100 px-4 py-2 text-sm text-slate-700">
+          {mode === 'imp' ? 'Yüzdeye geç' : "IMP'ye geç"}
+        </button>
+        <button type="button" onClick={toggleFull} className="rounded-full bg-emerald-700 px-4 py-2 text-sm text-white">
+          ⛶ Tam ekran
         </button>
       </div>
     </div>
   )
+}
+
+function toggleFull() {
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+  else void document.documentElement.requestFullscreen?.().catch(() => {})
 }

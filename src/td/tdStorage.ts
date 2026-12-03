@@ -41,3 +41,11 @@ export function saveTd(t: TdTournament | null) {
     // depolama kapalıysa önemli değil
   }
 }
+
+/** Büyük ekran penceresini açar (projeksiyona sürüklenir). */
+export function openBigScreen(mode: 'imp' | 'mp') {
+  const url = `${window.location.origin}/hakem?ekran=1&puan=${mode}`
+  const w = window.open(url, 'bric-buyuk-ekran', 'popup,width=1280,height=800')
+  if (!w) window.location.href = url // açılır pencere engellendiyse aynı sekmede aç
+  else w.focus()
+}
