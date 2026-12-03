@@ -67,10 +67,11 @@ export function MyTableView({ tournament, m, table, openBoard, openStandings, on
   codeBox?: React.ReactNode
 }) {
   const auto = currentRound(m, tournament.results, table)
+  const allEmpty = m.rounds.every(r => r[table - 1]?.ew === null)
   const [manual, setManual] = useState<number | null>(null)
-  const round = manual ?? auto ?? m.rounds.length
+  const round = manual ?? auto ?? (allEmpty ? 1 : m.rounds.length)
   const a = seat(m, round, table)
-  const finished = auto === null
+  const finished = auto === null && !allEmpty
   const howell = isHowell(m)
   // Bu turda aynı boardları oynayan diğer masalar (küçük Howell'lerde boardlar paylaşılır)
   const sharedWith = m.rounds[round - 1]
