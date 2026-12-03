@@ -22,7 +22,7 @@ export default defineConfig({
     tailwindcss(),
     // PWA: telefona "uygulama" olarak kurulabilmesi ve internetsiz çalışması için
     VitePWA({
-      registerType: 'prompt', // yeni sürüm inince kullanıcıya "Yenile" şeridi gösterilir (UpdatePrompt.tsx)
+      registerType: 'prompt', // sayfa kendiliğinden yenilenmez; yeni sürüm inince "Yenile" şeridi çıkar (UpdatePrompt.tsx)
       includeAssets: ['favicon-v2.svg', 'apple-touch-icon-v2.png'],
       manifest: {
         name: 'Briç Skor Akdeniz',
@@ -43,6 +43,10 @@ export default defineConfig({
       workbox: {
         // tüm site dosyalarını telefona kaydet → internet yokken de açılır
         globPatterns: ['**/*.{js,css,html,svg,png}'],
+        // Yeni sürüm indiği anda devreye girsin: kullanıcı sayfayı yenileyince (F5) hemen yeni sürüm açılır.
+        // Açık sayfa kendiliğinden yenilenmez; şerit haber verir.
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],

@@ -3,7 +3,7 @@
 // Yeni bir sürüm yayınlanınca tarayıcı onu arka planda indirir; bu şerit kullanıcıya haber verir
 // ve tek dokunuşla yeni sürüme geçirir. Böylece uygulamayı kapatıp açmaya gerek kalmaz.
 
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 
 const CHECK_EVERY_MS = 60 * 60 * 1000 // açık kaldığı sürece saatte bir kontrol et
@@ -28,7 +28,17 @@ export default function UpdatePrompt() {
     },
   })
 
-  if (!needRefresh) return null
+  // Yeni sürüm kendiliğinden devreye girer (skipWaiting); açık sayfa eski kodla çalışmaya devam eder → şeritle haber ver
+  const [swapped, setSwapped] = useState(false)
+  useEffect(() => {
+    const sw = navigator.serviceWorker
+    if (!sw?.controller) return // ilk kurulumda değil, sadece gerçek güncellemede göster
+    const onChange = () => setSwapped(true)
+    sw.addEventListener('controllerchange', onChange)
+    return () => sw.removeEventListener('controllerchange', onChange)
+  }, [])
+
+  if (!needRefresh && !swapped) return null
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 flex justify-center p-3">
@@ -55,7 +65,10 @@ export default function UpdatePrompt() {
         <button
           type="button"
           aria-label="Sonra"
-          onClick={() => setNeedRefresh(false)}
+          onClick={() => {
+            setNeedRefresh(false)
+            setSwapped(false)
+          }}
           className="px-1 text-xl leading-none opacity-60"
         >
           ×
