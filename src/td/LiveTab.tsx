@@ -10,6 +10,7 @@ import ScoringToggle from '../components/ScoringToggle'
 import { combinedStandings, computeStandings, signedImps, type ScoringMode, type Standing } from '../tournament/standings'
 import { useTimer } from '../timer/useTimer'
 import TimerControl from './TimerControl'
+import BigScreen, { type BigList } from './BigScreen'
 import type { TdTournament } from './tdStorage'
 import { useTdLive } from './useTdLive'
 
@@ -132,6 +133,7 @@ export default function LiveTab({ td, onFinished }: { td: TdTournament; onFinish
   const [msg, setMsg] = useState<string | null>(null)
   const [mode, setMode] = useState<ScoringMode>(td.movementData?.scoring === 'mp' ? 'mp' : 'imp') // varsayılan: IMP
   const finished = Boolean(td.finished)
+  const [big, setBig] = useState(false)
 
   if (editBoard !== null) {
     return (
@@ -156,9 +158,31 @@ export default function LiveTab({ td, onFinished }: { td: TdTournament; onFinish
   const allBoards = [...new Set(m.rounds.flat().flatMap(a => a.boards))].sort((x, y) => x - y)
   const suggested = Math.round(td.boardsPerRound * MINUTES_PER_BOARD)
 
+  const bigLists: BigList[] = howell
+    ? [{ title: 'Bütün çiftler', side: 'NS', list: st.ns }]
+    : [
+        { title: 'Kuzey-Güney', side: 'NS', list: st.ns },
+        { title: 'Doğu-Batı', side: 'EW', list: st.ew },
+      ]
+
   return (
     <div className="space-y-6">
+      {big && (
+        <BigScreen
+          name={td.name}
+          timer={timer}
+          now={now}
+          rounds={m.rounds.length}
+          lists={bigLists}
+          howell={howell}
+          names={names}
+          mode={mode}
+          progress={{ done, total }}
+          onClose={() => setBig(false)}
+        />
+      )}
       <TimerControl
+        onBigScreen={() => setBig(true)}
         td={td}
         rounds={m.rounds.length}
         suggestedMinutes={suggested}

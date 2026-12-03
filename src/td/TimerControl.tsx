@@ -1,4 +1,4 @@
-// Hakem ekranı · tur süresi: ayarla, başlat, durdur, süre ekle, sonraki tur, büyük ekran.
+// Hakem ekranı · tur süresi: ayarla, başlat, durdur, süre ekle, sonraki tur, büyük ekran düğmesi.
 import { useState } from 'react'
 import { setTimer } from '../cloud/api'
 import {
@@ -13,12 +13,11 @@ import {
   type TimerCommand,
   type TimerState,
 } from '../timer/timer'
-import BigClock from './BigClock'
 import type { TdTournament } from './tdStorage'
 
 const CLOCK = { ok: 'text-slate-900', warn: 'text-amber-600', over: 'text-red-600' } as const
 
-export default function TimerControl({ td, rounds, suggestedMinutes, disabled, timer, now, setLocal }: {
+export default function TimerControl({ td, rounds, suggestedMinutes, disabled, timer, now, setLocal, onBigScreen }: {
   td: TdTournament
   rounds: number
   suggestedMinutes: number
@@ -26,10 +25,10 @@ export default function TimerControl({ td, rounds, suggestedMinutes, disabled, t
   timer: TimerState | null
   now: number
   setLocal: (t: TimerState | null) => void
+  onBigScreen: () => void
 }) {
   const [round, setRound] = useState<number | null>(null) // null: süredeki turu kullan
   const [minutes, setMinutes] = useState<number | null>(null)
-  const [big, setBig] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const r = round ?? timer?.round ?? 1
@@ -55,7 +54,6 @@ export default function TimerControl({ td, rounds, suggestedMinutes, disabled, t
   const btn = 'h-11 rounded-xl px-4 font-semibold disabled:opacity-40'
   return (
     <section className="rounded-2xl bg-white p-5 shadow-sm">
-      {big && <BigClock name={td.name} timer={timer} now={now} rounds={rounds} onClose={() => setBig(false)} />}
       <div className="flex flex-wrap items-center gap-6">
         <div>
           <div className="text-sm text-slate-500">
@@ -137,7 +135,7 @@ export default function TimerControl({ td, rounds, suggestedMinutes, disabled, t
           </div>
         )}
 
-        <button type="button" className={`${btn} ml-auto border border-slate-300 bg-white`} onClick={() => setBig(true)}>
+        <button type="button" className={`${btn} ml-auto border border-slate-300 bg-white`} onClick={onBigScreen}>
           📺 Büyük ekran
         </button>
       </div>
