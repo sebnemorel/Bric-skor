@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { buildBridgeScript } from './bridgeScript'
 
-const template = readFileSync(new URL('./kopru.ps1', import.meta.url), 'utf8')
+const template = readFileSync(new URL('../../public/kopru.ps1', import.meta.url), 'utf8')
 
 describe('köprü programı', () => {
   it('bilgiler doldurulur, tırnaklar kaçırılır, yer tutucu kalmaz', () => {

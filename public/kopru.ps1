@@ -1,0 +1,192 @@
+# =====================================================================
+# Briç Skor Akdeniz · Magic Contest köprüsü
+#
+# Telefonlardan gelen onaylı skorları Magic Contest'in .bws dosyasına (ReceivedData tablosu)
+# Bridgemate'in yazdığı biçimde yazar. Magic Contest skorları Bridgemate'ten gelmiş gibi okur.
+#
+# Çalıştırma (bu dosyanın olduğu klasörde PowerShell aç):
+#   powershell -ExecutionPolicy Bypass -File .\kopru.ps1
+# Durdurmak için: Ctrl+C. Tekrar başlatınca kaldığı yerden devam eder.
+#
+# Bu dosya hakem panelinde her turnuva için hazırlanır; aşağıdaki bilgiler o turnuvaya aittir.
+# =====================================================================
+param([string]$BwsPath)
+
+$SupabaseUrl    = '__URL__'
+$AnonKey        = '__KEY__'
+$TournamentId   = '__TID__'
+$TournamentName = '__NAME__'
+$Section        = __SECTION__
+$PollSeconds    = 5
+
+$ErrorActionPreference = 'Stop'
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+# Access (.bws) sürücüsü 32-bit PowerShell'de her Windows'ta vardır: gerekirse 32-bit'te yeniden başlat
+if ([Environment]::Is64BitProcess) {
+  $ps32 = Join-Path $env:SystemRoot 'SysWOW64\WindowsPowerShell\v1.0\powershell.exe'
+  if (Test-Path $ps32) {
+    $relaunch = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath)
+    if ($BwsPath) { $relaunch += @('-BwsPath', $BwsPath) }
+    & $ps32 @relaunch
+    exit $LASTEXITCODE
+  }
+}
+
+function Say($text, $color = 'Gray') {
+  Write-Host ('[{0}] {1}' -f (Get-Date -Format 'HH:mm:ss'), $text) -ForegroundColor $color
+}
+
+Write-Host ''
+Write-Host '  Briç Skor Akdeniz · Magic Contest köprüsü' -ForegroundColor Green
+Write-Host ('  Turnuva: {0} · Bölüm {1}' -f $TournamentName, $Section)
+Write-Host ''
+
+# ---------------- .bws dosyasını seç ----------------
+if (-not $BwsPath) {
+  Add-Type -AssemblyName System.Windows.Forms
+  $dlg = New-Object System.Windows.Forms.OpenFileDialog
+  $dlg.Filter = 'Bridgemate dosyası (*.bws)|*.bws|Tüm dosyalar (*.*)|*.*'
+  $dlg.Title = "Magic Contest'in bu turnuva için oluşturduğu .bws dosyasını seç"
+  if ($dlg.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { Say 'Dosya seçilmedi, çıkılıyor.' 'Yellow'; exit 1 }
+  $BwsPath = $dlg.FileName
+}
+if (-not (Test-Path $BwsPath)) { Say "Dosya bulunamadı: $BwsPath" 'Red'; exit 1 }
+Say "Dosya: $BwsPath"
+
+# ---------------- Veritabanı bağlantısı ----------------
+function Open-Bws($path) {
+  foreach ($prov in @('Microsoft.ACE.OLEDB.16.0', 'Microsoft.ACE.OLEDB.12.0', 'Microsoft.Jet.OLEDB.4.0')) {
+    try {
+      $c = New-Object System.Data.OleDb.OleDbConnection("Provider=$prov;Data Source=$path;Mode=Share Deny None;")
+      $c.Open()
+      return $c
+    } catch { }
+  }
+  throw 'Access sürücüsü bulunamadı ya da dosya açılamadı. (Dosya başka bir programda kilitli olabilir.)'
+}
+
+function New-Cmd($conn, [string]$sql, [object[]]$values) {
+  $cmd = $conn.CreateCommand()
+  $cmd.CommandText = $sql
+  foreach ($v in $values) {
+    $p = $cmd.CreateParameter()
+    if ($v -is [datetime]) { $p.OleDbType = [System.Data.OleDb.OleDbType]::Date }
+    elseif ($v -is [bool]) { $p.OleDbType = [System.Data.OleDb.OleDbType]::Boolean }
+    elseif ($v -is [int]) { $p.OleDbType = [System.Data.OleDb.OleDbType]::Integer }
+    else { $p.OleDbType = [System.Data.OleDb.OleDbType]::VarWChar }
+    $p.Value = $v
+    [void]$cmd.Parameters.Add($p)
+  }
+  return $cmd
+}
+
+$conn = Open-Bws $BwsPath
+try {
+  $n = [int](New-Cmd $conn 'SELECT COUNT(*) FROM RoundData WHERE [Section] = ?' @([int]$Section)).ExecuteScalar()
+} catch {
+  Say 'Bu dosya bir Bridgemate (.bws) dosyası gibi görünmüyor: RoundData tablosu yok.' 'Red'; exit 1
+}
+if ($n -eq 0) { Say "Bu dosyada $Section numaralı bölümün hareketi yok. Hakem panelinde açtığın dosyayı seçtiğinden emin ol." 'Red'; exit 1 }
+$conn.Close()
+Say "Bağlantı tamam: bölüm $Section, $n masa-tur satırı." 'Green'
+
+# ---------------- Durum dosyası (hangi skor hangi kayda yazıldı) ----------------
+$statePath = "$BwsPath.kopru.json"
+$state = @{}
+if (Test-Path $statePath) {
+  $saved = Get-Content $statePath -Raw -Encoding UTF8 | ConvertFrom-Json
+  foreach ($prop in $saved.PSObject.Properties) { $state[$prop.Name] = @{ id = [int]$prop.Value.id; sig = [string]$prop.Value.sig } }
+  Say ("Önceki çalışmadan {0} skor hatırlandı." -f $state.Count)
+}
+function Save-State {
+  ($state | ConvertTo-Json -Depth 3) | Set-Content -Path $statePath -Encoding UTF8
+}
+
+# ---------------- Skoru Bridgemate biçimine çevir (src/mc/received.ts ile aynı kurallar) ----------------
+function To-Record($r) {
+  $rec = @{
+    Table = [int]$r.table_no; Round = [int]$r.round; Board = [int]$r.board
+    PairNS = [int]$r.ns; PairEW = [int]$r.ew
+    Declarer = 0; Seat = ''; Contract = 'PASS'; Result = ''
+  }
+  if ($r.passed -or $null -eq $r.contract -or $null -eq $r.tricks) { return $rec }
+  $c = $r.contract
+  $dbl = ''
+  if ([string]$c.doubling -eq 'XX') { $dbl = ' xx' } elseif ([string]$c.doubling -eq 'X') { $dbl = ' x' }
+  $diff = [int]$r.tricks - ([int]$c.level + 6)
+  if ($diff -eq 0) { $res = '=' } elseif ($diff -gt 0) { $res = "+$diff" } else { $res = "$diff" }
+  $seat = [string]$r.declarer
+  $rec.Seat = $seat
+  if ($seat -eq 'N' -or $seat -eq 'S') { $rec.Declarer = [int]$r.ns } else { $rec.Declarer = [int]$r.ew }
+  $rec.Contract = '{0} {1}{2}' -f $c.level, $c.strain, $dbl
+  $rec.Result = $res
+  return $rec
+}
+
+function Now-Date { return [datetime]::Today }
+function Now-Time { return ([datetime]'1899-12-30').Add((Get-Date).TimeOfDay) }
+
+$insertSql = 'INSERT INTO ReceivedData ([Section],[Table],[Round],[Board],[PairNS],[PairEW],[Declarer],[NS/EW],[Contract],[Result],[LeadCard],[Remarks],[DateLog],[TimeLog],[Processed],[Erased]) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+$selectSql = 'SELECT [Table],[Round],[Board],[PairNS],[PairEW],[Declarer],[NS/EW],[Contract],[Result] FROM ReceivedData WHERE [ID]=?'
+
+$headers = @{ apikey = $AnonKey; Authorization = "Bearer $AnonKey" }
+$uri = $SupabaseUrl + '/rest/v1/results?select=board,ns,ew,round,table_no,passed,contract,declarer,tricks&tournament_id=eq.' + $TournamentId
+
+Say "Her $PollSeconds saniyede bir telefonlardan gelen skorlar kontrol ediliyor. Durdurmak için Ctrl+C." 'Green'
+Write-Host ''
+
+while ($true) {
+  try {
+    # Windows PowerShell 5.1 diziyi tek nesne olarak döndürür: boru hattıyla tek tek aç
+    $resp = Invoke-RestMethod -Uri $uri -Headers $headers -TimeoutSec 20
+    $rows = @($resp | Where-Object { $null -ne $_ })
+    $conn = Open-Bws $BwsPath
+    $seen = @{}
+    $changed = 0
+    foreach ($r in $rows) {
+      $key = '{0}-{1}' -f $r.board, $r.ns
+      $seen[$key] = $true
+      $rec = To-Record $r
+      $sig = '{0}|{1}|{2}|{3}|{4}|{5}|{6}' -f $rec.Table, $rec.Round, $rec.PairEW, $rec.Declarer, $rec.Seat, $rec.Contract, $rec.Result
+      if (-not $state.ContainsKey($key)) {
+        [void](New-Cmd $conn $insertSql @([int]$Section, $rec.Table, $rec.Round, $rec.Board, $rec.PairNS, $rec.PairEW, $rec.Declarer, $rec.Seat, $rec.Contract, $rec.Result, '', '', (Now-Date), (Now-Time), $false, $false)).ExecuteNonQuery()
+        $id = [int](New-Cmd $conn 'SELECT @@IDENTITY' @()).ExecuteScalar()
+        $state[$key] = @{ id = $id; sig = $sig }
+        Say ("Masa {0} · Board {1}: {2} {3} ({4}) yazıldı" -f $rec.Table, $rec.Board, $rec.Contract, $rec.Result, $rec.Seat) 'Cyan'
+        $changed++
+      } elseif ($state[$key].sig -ne $sig) {
+        # Bridgemate gibi: düzeltmede eski satır değiştirilmez, YENİ satır eklenir; Magic Contest en sonuncuyu geçerli sayar
+        [void](New-Cmd $conn $insertSql @([int]$Section, $rec.Table, $rec.Round, $rec.Board, $rec.PairNS, $rec.PairEW, $rec.Declarer, $rec.Seat, $rec.Contract, $rec.Result, '', '', (Now-Date), (Now-Time), $false, $false)).ExecuteNonQuery()
+        $id = [int](New-Cmd $conn 'SELECT @@IDENTITY' @()).ExecuteScalar()
+        $state[$key] = @{ id = $id; sig = $sig }
+        Say ("Masa {0} · Board {1}: DÜZELTİLDİ → {2} {3}" -f $rec.Table, $rec.Board, $rec.Contract, $rec.Result) 'Yellow'
+        $changed++
+      }
+    }
+    # Telefonda/hakem panelinde silinen skorlar
+    foreach ($key in @($state.Keys)) {
+      if (-not $seen.ContainsKey($key) -and $state[$key].sig -ne 'SILINDI') {
+        # Bridgemate gibi: silme de yeni bir satırla (Erased = doğru) bildirilir
+        $rd = (New-Cmd $conn $selectSql @($state[$key].id)).ExecuteReader()
+        if ($rd.Read()) {
+          $dec = if ($rd['Declarer'] -is [System.DBNull]) { 0 } else { [int]$rd['Declarer'] }
+          $vals = @([int]$Section, [int]$rd['Table'], [int]$rd['Round'], [int]$rd['Board'], [int]$rd['PairNS'], [int]$rd['PairEW'], $dec, [string]$rd['NS/EW'], [string]$rd['Contract'], [string]$rd['Result'], '', '', (Now-Date), (Now-Time), $false, $true)
+          $rd.Close()
+          [void](New-Cmd $conn $insertSql $vals).ExecuteNonQuery()
+          $state[$key].id = [int](New-Cmd $conn 'SELECT @@IDENTITY' @()).ExecuteScalar()
+        } else { $rd.Close() }
+        $state[$key].sig = 'SILINDI'
+        Say "Board $key skoru silindi" 'Yellow'
+        $changed++
+      }
+    }
+    $conn.Close()
+    if ($changed -gt 0) { Save-State }
+  } catch {
+    if ($conn) { try { $conn.Close() } catch { } }
+    Say ("Hata: {0} (tekrar denenecek)" -f $_.Exception.Message) 'Red'
+  }
+  Start-Sleep -Seconds $PollSeconds
+}

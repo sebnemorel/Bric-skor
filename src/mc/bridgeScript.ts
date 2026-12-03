@@ -1,6 +1,6 @@
 // Köprü programını (kopru.ps1) bir turnuvanın bilgileriyle doldurur.
 // Anahtar, sitede zaten herkese açık olan "publishable/anon" anahtardır; gizli değildir.
-import kopruTemplate from './kopru.ps1?raw'
+import kopruTemplate from '../../public/kopru.ps1?raw'
 
 const ps = (s: string) => s.replace(/'/g, "''") // PowerShell tek tırnak kaçışı
 

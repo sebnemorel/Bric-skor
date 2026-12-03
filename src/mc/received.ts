@@ -1,7 +1,7 @@
 // Uygulamadaki bir skoru Bridgemate'in .bws "ReceivedData" biçimine çevirir (Bridgemate Developer's Guide):
 //   Contract: "4 S x", "3 NT", "PASS"   Result: "=", "+1", "-2" (pas'ta boş)
 //   Declarer: deklaranın ÇİFT numarası   NS/EW: deklaranın yönü ("N", "S", "E", "W")
-// Aynı kurallar köprü programında (kopru.ps1) da uygulanır; değiştirirsen ikisini birlikte değiştir.
+// Aynı kurallar köprü programında (public/kopru.ps1) da uygulanır; değiştirirsen ikisini birlikte değiştir.
 import type { BoardResult } from '../tournament/results'
 
 export interface ReceivedRecord {
