@@ -84,7 +84,7 @@ export default function McImport({ onCreated }: { onCreated: (t: Omit<TdTourname
               e.target.value = ''
             }}
           />
-          <span className="mt-1 block text-xs text-slate-500">Genelde C:\Bridgedata\… klasöründe olur. Bulamazsan bilgisayarda *.bws diye ara.</span>
+          <span className="mt-1 block text-xs text-slate-500">Genelde Belgeler\Magic Contest Inbox klasöründe olur (Magic Contest’in “Use Bridgemate” uyarısında yolu yazar).</span>
         </label>
 
         {sections && sections.length > 1 && (

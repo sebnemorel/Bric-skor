@@ -129,8 +129,7 @@ function Now-Date { return [datetime]::Today }
 function Now-Time { return ([datetime]'1899-12-30').Add((Get-Date).TimeOfDay) }
 
 $insertSql = 'INSERT INTO ReceivedData ([Section],[Table],[Round],[Board],[PairNS],[PairEW],[Declarer],[NS/EW],[Contract],[Result],[LeadCard],[Remarks],[DateLog],[TimeLog],[Processed],[Erased]) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
-$updateSql = 'UPDATE ReceivedData SET [Table]=?,[Round]=?,[PairNS]=?,[PairEW]=?,[Declarer]=?,[NS/EW]=?,[Contract]=?,[Result]=?,[DateLog]=?,[TimeLog]=?,[Processed]=?,[Erased]=? WHERE [ID]=?'
-$eraseSql  = 'UPDATE ReceivedData SET [Erased]=?,[Processed]=?,[DateLog]=?,[TimeLog]=? WHERE [ID]=?'
+$selectSql = 'SELECT [Table],[Round],[Board],[PairNS],[PairEW],[Declarer],[NS/EW],[Contract],[Result] FROM ReceivedData WHERE [ID]=?'
 
 $headers = @{ apikey = $AnonKey; Authorization = "Bearer $AnonKey" }
 $uri = $SupabaseUrl + '/rest/v1/results?select=board,ns,ew,round,table_no,passed,contract,declarer,tricks&tournament_id=eq.' + $TournamentId
@@ -158,8 +157,10 @@ while ($true) {
         Say ("Masa {0} · Board {1}: {2} {3} ({4}) yazıldı" -f $rec.Table, $rec.Board, $rec.Contract, $rec.Result, $rec.Seat) 'Cyan'
         $changed++
       } elseif ($state[$key].sig -ne $sig) {
-        [void](New-Cmd $conn $updateSql @($rec.Table, $rec.Round, $rec.PairNS, $rec.PairEW, $rec.Declarer, $rec.Seat, $rec.Contract, $rec.Result, (Now-Date), (Now-Time), $false, $false, $state[$key].id)).ExecuteNonQuery()
-        $state[$key].sig = $sig
+        # Bridgemate gibi: düzeltmede eski satır değiştirilmez, YENİ satır eklenir; Magic Contest en sonuncuyu geçerli sayar
+        [void](New-Cmd $conn $insertSql @([int]$Section, $rec.Table, $rec.Round, $rec.Board, $rec.PairNS, $rec.PairEW, $rec.Declarer, $rec.Seat, $rec.Contract, $rec.Result, '', '', (Now-Date), (Now-Time), $false, $false)).ExecuteNonQuery()
+        $id = [int](New-Cmd $conn 'SELECT @@IDENTITY' @()).ExecuteScalar()
+        $state[$key] = @{ id = $id; sig = $sig }
         Say ("Masa {0} · Board {1}: DÜZELTİLDİ → {2} {3}" -f $rec.Table, $rec.Board, $rec.Contract, $rec.Result) 'Yellow'
         $changed++
       }
@@ -167,7 +168,15 @@ while ($true) {
     # Telefonda/hakem panelinde silinen skorlar
     foreach ($key in @($state.Keys)) {
       if (-not $seen.ContainsKey($key) -and $state[$key].sig -ne 'SILINDI') {
-        [void](New-Cmd $conn $eraseSql @($true, $false, (Now-Date), (Now-Time), $state[$key].id)).ExecuteNonQuery()
+        # Bridgemate gibi: silme de yeni bir satırla (Erased = doğru) bildirilir
+        $rd = (New-Cmd $conn $selectSql @($state[$key].id)).ExecuteReader()
+        if ($rd.Read()) {
+          $dec = if ($rd['Declarer'] -is [System.DBNull]) { 0 } else { [int]$rd['Declarer'] }
+          $vals = @([int]$Section, [int]$rd['Table'], [int]$rd['Round'], [int]$rd['Board'], [int]$rd['PairNS'], [int]$rd['PairEW'], $dec, [string]$rd['NS/EW'], [string]$rd['Contract'], [string]$rd['Result'], '', '', (Now-Date), (Now-Time), $false, $true)
+          $rd.Close()
+          [void](New-Cmd $conn $insertSql $vals).ExecuteNonQuery()
+          $state[$key].id = [int](New-Cmd $conn 'SELECT @@IDENTITY' @()).ExecuteScalar()
+        } else { $rd.Close() }
         $state[$key].sig = 'SILINDI'
         Say "Board $key skoru silindi" 'Yellow'
         $changed++
