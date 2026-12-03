@@ -1,5 +1,5 @@
 // Hakem bilgisayarında kurulan turnuva (bu bilgisayar o turnuvanın hakemidir).
-import type { MovementKind } from '../tournament/movement'
+import type { CustomMovementData, MovementKind } from '../tournament/movement'
 
 export interface TdTournament {
   id: string
@@ -10,6 +10,9 @@ export interface TdTournament {
   pairCount: number
   boardsPerRound: number
   movement: MovementKind
+  movementData?: CustomMovementData
+  /** Magic Contest dosyasından açıldıysa: dosya adı ve bölüm (köprü programı skorları bu bölüme yazar) */
+  mc?: { file: string; section: number; letter: string }
   createdAt: number
   finished?: boolean
 }

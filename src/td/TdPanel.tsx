@@ -4,12 +4,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { cloudEnabled, fetchPairs, listPlayers, verifyTd, type Player } from '../cloud/api'
 import type { PairNames } from '../tournament/pairs'
 import PlayersTab from './PlayersTab'
+import McBridgeCard from './McBridgeCard'
+import McImport from './McImport'
 import SetupTab from './SetupTab'
 import LiveTab from './LiveTab'
 import TableQRs from './TableQRs'
 import { loadTd, saveTd, type TdTournament } from './tdStorage'
 
-const KIND_LABEL = { stationary: 'Sabit masalar', howell: 'Howell', mitchell: 'Mitchell' } as const
+const KIND_LABEL = { stationary: 'Sabit masalar', howell: 'Howell', mitchell: 'Mitchell', custom: 'Magic Contest' } as const
 
 function Login({ onLogin }: { onLogin: (password: string) => void }) {
   const [pw, setPw] = useState('')
@@ -135,6 +137,7 @@ function Ready({ t, onNew, onFinished }: { t: TdTournament; onNew: () => void; o
         </div>
       </section>
 
+      {t.mc && <McBridgeCard t={t} />}
       {view === 'live' ? <LiveTab td={t} onFinished={onFinished} /> : <QrView t={t} />}
     </div>
   )
@@ -146,6 +149,12 @@ export default function TdPanel() {
   const [players, setPlayers] = useState<Player[]>([])
   const [td, setTd] = useState<TdTournament | null>(loadTd)
   const [error, setError] = useState<string | null>(null)
+  const [source, setSource] = useState<'own' | 'mc'>('own')
+  const created = (c: Omit<TdTournament, 'createdAt'>) => {
+    const t = { ...c, createdAt: Date.now() }
+    saveTd(t)
+    setTd(t)
+  }
 
   const reload = useCallback(async () => {
     try {
@@ -223,14 +232,30 @@ export default function TdPanel() {
                 }}
               />
             ) : (
-              <SetupTab
-                players={players}
-                onCreated={created => {
-                  const t = { ...created, createdAt: Date.now() }
-                  saveTd(t)
-                  setTd(t)
-                }}
-              />
+              <div className="space-y-4">
+                <nav className="inline-flex gap-1 rounded-xl bg-white p-1 shadow-sm">
+                  {(
+                    [
+                      ['own', 'Yeni turnuva (bu panelde)'],
+                      ['mc', '🎩 Magic Contest dosyasından'],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setSource(id)}
+                      className={`h-10 rounded-lg px-4 text-sm font-semibold ${source === id ? 'bg-emerald-700 text-white' : 'text-slate-600'}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </nav>
+                {source === 'mc' ? (
+                  <McImport onCreated={created} />
+                ) : (
+                  <SetupTab players={players} onCreated={created} />
+                )}
+              </div>
             )}
           </>
         )}

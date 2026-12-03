@@ -10,16 +10,7 @@ import {
 } from '../cloud/api'
 import { isValidCode, normalizeCode } from '../cloud/sync'
 import { useCloudSync, type SyncStatus } from '../cloud/useCloudSync'
-import {
-  availableKinds,
-  createMovement,
-  isHowell,
-  MAX_PAIRS,
-  MAX_STATIONARY_BOARDS,
-  MIN_PAIRS,
-  type Movement,
-  type MovementKind,
-} from '../tournament/movement'
+import { availableKinds, createMovement, isHowell, MAX_PAIRS, MAX_STATIONARY_BOARDS, MIN_PAIRS, type Movement, type MovementKind, movementOf } from '../tournament/movement'
 import {
   DEFAULT_ENTRY,
   entryScore,
@@ -84,6 +75,7 @@ const KIND_INFO: Record<MovementKind, { label: string; hint: string }> = {
   stationary: { label: 'Sabit masalar', hint: 'Çiftler bütün akşam aynı masada kalır, her masa aynı boardları oynar' },
   howell: { label: 'Howell', hint: '4–20 çift: herkes herkesle oynar, çiftler masa ve yön değiştirir, tek sıralama' },
   mitchell: { label: 'Mitchell', hint: '5+ çift: K-G sabit, D-B ve boardlar her tur yer değiştirir' },
+  custom: { label: 'Magic Contest', hint: 'Hakem panelinde Magic Contest dosyasından açılan hareket' },
 }
 
 const validPin = (pin: string) => pin === '' || /^[0-9]{4,6}$/.test(pin)
@@ -890,6 +882,7 @@ function fromCloud(ct: NonNullable<Awaited<ReturnType<typeof joinTournament>>>, 
     pairCount: ct.pairCount,
     boardsPerRound: ct.boardsPerRound,
     movement: ct.movement ?? undefined,
+    movementData: ct.movementData ?? undefined,
     createdAt: Date.now(),
     results: {},
     cloud: { id: ct.id, code: ct.code },
@@ -946,7 +939,7 @@ export default function Tournament() {
           setLinkError('Bu QR\'daki turnuva bulunamadı. Hakeme sorun.')
           return
         }
-        const tables = createMovement(ct.pairCount, ct.boardsPerRound, ct.movement).tables
+        const tables = movementOf(ct).tables
         const t = fromCloud(ct, ct.finishedAt || link.table > tables ? undefined : link.table)
         saveTournament(t)
         setTournament(t)
@@ -958,7 +951,7 @@ export default function Tournament() {
   }, [])
 
   const m = useMemo(
-    () => (tournament ? createMovement(tournament.pairCount, tournament.boardsPerRound, tournament.movement) : null),
+    () => (tournament ? movementOf(tournament) : null),
     [tournament],
   )
 

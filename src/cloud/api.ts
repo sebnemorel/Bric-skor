@@ -1,7 +1,7 @@
 // Supabase ile konuşan kısım. Ortam değişkenleri yoksa uygulama "sadece bu telefon" modunda çalışır.
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js'
-import type { MovementKind } from '../tournament/movement'
+import type { CustomMovementData, MovementKind } from '../tournament/movement'
 import type { PairInfo, PairNames, PlayerCategory } from '../tournament/pairs'
 import { resultKey, type BoardResult, type Results } from '../tournament/results'
 import { fromRow, pairFromRow, pairToRow, toRow, type PairRow, type ResultRow } from './sync'
@@ -28,6 +28,7 @@ export interface ArchiveEntry {
   pairCount: number
   boardsPerRound: number
   movement: MovementKind | null
+  movementData?: CustomMovementData | null
   createdAt: string
   finishedAt: string | null // null = devam ediyor
 }
@@ -40,6 +41,7 @@ export interface CloudTournament {
   pairCount: number
   boardsPerRound: number
   movement?: MovementKind | null
+  movementData?: CustomMovementData | null
   finishedAt?: string | null
 }
 
@@ -94,10 +96,11 @@ export async function createTournament(input: {
   pairCount: number
   boardsPerRound: number
   movement?: MovementKind
+  movementData?: CustomMovementData
   adminSecret: string
   pin?: string
 }): Promise<{ id: string; code: string }> {
-  const { data, error } = await db().rpc('create_tournament', {
+  const params: Record<string, unknown> = {
     p_name: input.name,
     p_date: input.date,
     p_pair_count: input.pairCount,
@@ -105,7 +108,10 @@ export async function createTournament(input: {
     p_admin_secret: input.adminSecret,
     p_movement: input.movement ?? null,
     p_pin: input.pin || null,
-  })
+  }
+  // sadece Magic Contest hareketinde gönderilir (eski sunucularla uyumlu kalsın)
+  if (input.movementData) params.p_movement_data = input.movementData
+  const { data, error } = await db().rpc('create_tournament', params)
   if (error || !data) fail('Turnuva oluşturulamadı.', error)
   return data as { id: string; code: string }
 }

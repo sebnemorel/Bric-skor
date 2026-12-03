@@ -2,12 +2,12 @@
 // bu turnuvaya ve o masaya bağlanır. Yazdırılabilir (A4'e 6 masa).
 import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
-import { createMovement, isHowell } from '../tournament/movement'
+import { isHowell, movementOf } from '../tournament/movement'
 import { pairLabel, pairNames, nameSide, type PairNames } from '../tournament/pairs'
 import { tableLink, type TdTournament } from './tdStorage'
 
 export default function TableQRs({ t, names }: { t: TdTournament; names: PairNames }) {
-  const m = createMovement(t.pairCount, t.boardsPerRound, t.movement)
+  const m = movementOf(t)
   const howell = isHowell(m)
   const [qrs, setQrs] = useState<Record<number, string>>({})
 

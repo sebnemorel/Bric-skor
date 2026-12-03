@@ -1,7 +1,7 @@
 // "Masam" modu: bir masanın telefonu için hangi turda olduğunu ve tur sonunda ne yapılacağını hesaplar.
 // Mitchell'de K-G çifti masasında sabit oturur; bu yüzden "masa" = o masadaki telefon.
 
-import type { Movement, TableAssignment } from './movement'
+import { isHowell, type Movement, type TableAssignment } from './movement'
 import { tableProgress, type Results } from './results'
 
 /** Masanın bu turdaki yeri (1 tabanlı tur). */
@@ -45,7 +45,7 @@ export function transition(m: Movement, round: number, table: number): Transitio
   const next = nextRound[table - 1]
   // Mitchell'de K-G 3 ile D-B 3 farklı çiftlerdir → sadece aynı yönde ara.
   // Howell'de çift numarası tektir ve çiftler yön değiştirir → iki yönde de ara.
-  const howell = m.type === 'howell'
+  const howell = isHowell(m)
   const tableOf = (pair: number | null, side: 'ns' | 'ew') =>
     pair === null
       ? null

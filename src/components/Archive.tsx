@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from 'react'
 import { adminDeleteTournament, fetchPairs, masterWriteResult, fetchResults, listArchive, verifyMaster, type ArchiveEntry } from '../cloud/api'
-import { createMovement } from '../tournament/movement'
+import { movementOf } from '../tournament/movement'
 import type { Tournament } from '../tournament/storage'
 import MasterEditor from './MasterEditor'
 import SecurityQuestion from './SecurityQuestion'
 import Standings from './Standings'
 import { Card } from './ui'
 
-const KIND_LABEL = { stationary: 'Sabit masalar', howell: 'Howell', mitchell: 'Mitchell' } as const
+const KIND_LABEL = { stationary: 'Sabit masalar', howell: 'Howell', mitchell: 'Mitchell', custom: 'Magic Contest' } as const
 
 function kindLabel(e: ArchiveEntry) {
   if (e.movement) return KIND_LABEL[e.movement]
@@ -134,7 +134,7 @@ export default function Archive() {
 
   if (open) {
     const t = open.tournament
-    const m = createMovement(t.pairCount, t.boardsPerRound, t.movement)
+    const m = movementOf(t)
     if (editing && master) {
       return (
         <>
@@ -221,6 +221,7 @@ export default function Archive() {
                         pairCount: e.pairCount,
                         boardsPerRound: e.boardsPerRound,
                         movement: e.movement ?? undefined,
+                        movementData: e.movementData ?? undefined,
                         createdAt: Date.parse(e.createdAt),
                         results,
                         names,

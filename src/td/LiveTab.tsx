@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { adminWriteResult, finishTournament } from '../cloud/api'
 import MasterEditor from '../components/MasterEditor'
-import { createMovement, isHowell, pairNumbers, type Movement } from '../tournament/movement'
+import { isHowell, pairNumbers, type Movement, movementOf } from '../tournament/movement'
 import { nameSide, pairLabel, pairNames, type PairNames, type Side } from '../tournament/pairs'
 import { formatResult, resultKey, type Results } from '../tournament/results'
 import { progressCount } from './progress'
@@ -123,14 +123,14 @@ function StandingList({ title, list, side, howell, names, mode }: {
 }
 
 export default function LiveTab({ td, onFinished }: { td: TdTournament; onFinished: () => void }) {
-  const m = createMovement(td.pairCount, td.boardsPerRound, td.movement)
+  const m = movementOf(td)
   const howell = isHowell(m)
   const { results, setResults, names, live, error } = useTdLive(td.id)
   const { timer, now, setLocal } = useTimer(td.id)
   const [editBoard, setEditBoard] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
-  const [mode, setMode] = useState<ScoringMode>('imp') // varsayılan: IMP
+  const [mode, setMode] = useState<ScoringMode>(td.movementData?.scoring === 'mp' ? 'mp' : 'imp') // varsayılan: IMP
   const finished = Boolean(td.finished)
 
   if (editBoard !== null) {

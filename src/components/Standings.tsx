@@ -21,7 +21,8 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
   const [side, setSide] = useState<Side>('ns')
   const [board, setBoard] = useState<number | null>(null)
   const [category, setCategory] = useState<Category | null>(null)
-  const [mode, setMode] = useState<ScoringMode>('imp') // varsayılan: IMP
+  // varsayılan: IMP; Magic Contest turnuvası yüzdeyle puanlanıyorsa yüzde
+  const [mode, setMode] = useState<ScoringMode>(tournament.movementData?.scoring === 'mp' ? 'mp' : 'imp')
   const imp = mode === 'imp'
 
   const howell = isHowell(m)

@@ -70,5 +70,5 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [x] IMP puanlama (Butler/datum), varsayılan; yüzde (MP) seçilebilir
 - [ ] İstenirse: çapraz IMP (cross-IMP) seçeneği
 - [x] Howell 4–20 çift (herkes herkesle; her çift her seti bir kez; telefon board/çift geçişlerini söylüyor)
-- [ ] Magic Contest .bws dosyasından hareket içe aktarma (Appendix vb. bütün hareketler)
-- [ ] Magic Contest köprüsü: telefonlar Bridgemate yerine, sonuçlar .bws dosyasına
+- [x] Magic Contest .bws dosyasından hareket içe aktarma (Appendix vb. bütün hareketler) — gerçek .bws ile denenecek
+- [x] Magic Contest köprüsü (kopru.ps1): telefonlar Bridgemate yerine, sonuçlar .bws dosyasına — Windows'ta denenecek

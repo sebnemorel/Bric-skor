@@ -154,3 +154,15 @@ where id = 1;
 Sıralama varsayılan olarak **IMP (Butler)** ile hesaplanır: her boardda K-G skorlarının ortalaması (datum; 5 ve daha fazla
 sonuçta en yüksek ve en düşük hariç, 10'a yuvarlanmış) alınır, her skorun datumdan farkı standart IMP tablosuyla puana
 çevrilir. Sıralama ekranındaki **IMP | Yüzde** düğmesiyle klasik matchpoint yüzdesine geçilebilir.
+
+## Magic Contest ile kullanım (Bridgemate yerine telefon)
+
+1. Turnuvayı Magic Contest'te **Bridgemate** seçeneğiyle kur; Magic Contest bir **.bws** dosyası oluşturur.
+2. Hakem paneli → **Magic Contest dosyasından** → .bws dosyasını seç. Hareket (Mitchell, Howell, Appendix…) dosyadan
+   aynen alınır, masa QR'ları hazırlanır. (`13_custom_movement.sql` çalıştırılmış olmalı.)
+3. Hakem panelindeki **Köprü programını indir** ile `kopru.ps1` dosyasını indir ve Magic Contest bilgisayarında çalıştır:
+   `powershell -ExecutionPolicy Bypass -File .\kopru.ps1`
+4. Köprü, telefonlardan gelen onaylı skorları her 5 saniyede bir .bws dosyasının `ReceivedData` tablosuna Bridgemate
+   biçiminde yazar (`4 S x`, `=`, `+1`); düzeltmeleri günceller, silinenleri `Erased` olarak işaretler.
+
+Dosya yapısı: Bridgemate Developer's Guide.

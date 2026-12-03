@@ -21,7 +21,9 @@ export interface TableAssignment {
 }
 
 export interface Movement {
-  type: 'mitchell' | 'skip-mitchell' | 'howell' | 'stationary'
+  type: 'mitchell' | 'skip-mitchell' | 'howell' | 'stationary' | 'custom'
+  /** custom: tek kazananlı mı (çiftler yön değiştirir, tek sıralama)? */
+  oneWinner?: boolean
   pairCount: number
   tables: number
   boardsPerRound: number
@@ -36,7 +38,55 @@ export const MAX_PAIRS = 60
 export const MAX_STATIONARY_BOARDS = 36
 
 /** Kurulumda seçilen hareket türü. */
-export type MovementKind = 'stationary' | 'howell' | 'mitchell'
+export type MovementKind = 'stationary' | 'howell' | 'mitchell' | 'custom'
+
+/**
+ * Dışarıdan (Magic Contest .bws dosyasından) alınmış hareket: her tur için masa satırları.
+ * Kısa alan adları veritabanında yer kaplamasın diye: t = masa, ns/ew = çift no, b = boardlar.
+ */
+export interface CustomMovementData {
+  oneWinner: boolean
+  section?: string // Magic Contest bölümü (A, B…)
+  scoring?: 'mp' | 'imp' | 'cross' // Magic Contest'teki puanlama
+  rounds: { t: number; ns: number; ew: number | null; b: number[] }[][]
+}
+
+/** Hazır veriden hareket oluşturur (eksik masalar boş masa olarak doldurulur). */
+export function customMovement(data: CustomMovementData): Movement {
+  const tables = Math.max(1, ...data.rounds.flat().map(r => r.t))
+  const setIds = new Map<string, number>()
+  const setOf = (b: number[]) => {
+    const key = b.join(',')
+    if (!setIds.has(key)) setIds.set(key, setIds.size + 1)
+    return setIds.get(key)!
+  }
+  const rounds: TableAssignment[][] = data.rounds.map(round =>
+    Array.from({ length: tables }, (_, i) => {
+      const row = round.find(r => r.t === i + 1)
+      if (!row || (!row.ns && !row.ew)) return { table: i + 1, ns: 0, ew: null, boardSet: 0, boards: [] }
+      // K-G yoksa (oturan çift D-B'de) çifti K-G yerine yaz: masa bu tur oynamaz
+      const ns = row.ns || (row.ew as number)
+      const ew = row.ns && row.ew ? row.ew : null
+      const boards = [...row.b].sort((x, y) => x - y)
+      return { table: i + 1, ns, ew, boardSet: setOf(boards), boards }
+    }),
+  )
+  const plays = data.rounds.flat().filter(r => r.ns && r.ew)
+  const ns = new Set(plays.map(r => r.ns))
+  const ew = new Set(plays.map(r => r.ew as number))
+  const pairCount = data.oneWinner ? new Set([...ns, ...ew]).size : ns.size + ew.size
+  const allBoards = data.rounds.flat().flatMap(r => r.b)
+  return {
+    type: 'custom',
+    oneWinner: data.oneWinner,
+    pairCount,
+    tables,
+    boardsPerRound: Math.max(1, ...data.rounds.flat().map(r => r.b.length)),
+    totalBoards: Math.max(0, ...allBoards),
+    missingEW: null,
+    rounds,
+  }
+}
 
 const mod = (a: number, n: number) => ((a % n) + n) % n
 
@@ -228,17 +278,44 @@ export function availableKinds(pairCount: number): MovementKind[] {
  * Hareketi oluşturur. `kind` verilmezse (eski turnuvalar) çift sayısına göre seçilir:
  * 4 çift → Howell, 5+ → Mitchell.
  */
-export function createMovement(pairCount: number, boardsPerRound: number, kind?: MovementKind | null): Movement {
+export function createMovement(
+  pairCount: number,
+  boardsPerRound: number,
+  kind?: MovementKind | null,
+  data?: CustomMovementData | null,
+): Movement {
+  if (kind === 'custom') {
+    if (!data) throw new Error('Bu turnuvanın hareket verisi yok')
+    return customMovement(data)
+  }
   const k = kind ?? (pairCount === 4 ? 'howell' : 'mitchell')
   if (k === 'stationary') return stationary(pairCount, boardsPerRound)
   if (k === 'howell') return howell(pairCount, boardsPerRound)
   return mitchell(pairCount, boardsPerRound)
 }
 
-export const isHowell = (m: Movement) => m.type === 'howell'
+/** Tek kazananlı (çiftler yön değiştirir, tek sıralama): Howell ya da öyle bir Magic Contest hareketi. */
+export const isHowell = (m: Movement) => m.type === 'howell' || (m.type === 'custom' && Boolean(m.oneWinner))
+
+/** Turnuva kaydından hareketi oluşturur. */
+export function movementOf(t: {
+  pairCount: number
+  boardsPerRound: number
+  movement?: MovementKind | null
+  movementData?: CustomMovementData | null
+}): Movement {
+  return createMovement(t.pairCount, t.boardsPerRound, t.movement, t.movementData)
+}
 
 /** Hareketteki tüm çift numaraları (Howell'de tek liste, Mitchell'de K-G ve D-B ayrı). */
 export function pairNumbers(m: Movement): { ns: number[]; ew: number[] } {
+  if (m.type === 'custom') {
+    // Magic Contest hareketinde numaralar ardışık olmayabilir: dosyadakiler aynen kullanılır
+    const plays = m.rounds.flat().filter(a => a.ew !== null)
+    const sorted = (xs: number[]) => [...new Set(xs)].sort((a, b) => a - b)
+    if (m.oneWinner) return { ns: sorted(plays.flatMap(a => [a.ns, a.ew as number])), ew: [] }
+    return { ns: sorted(plays.map(a => a.ns)), ew: sorted(plays.map(a => a.ew as number)) }
+  }
   if (isHowell(m)) {
     const all = Array.from({ length: m.pairCount }, (_, i) => i + 1)
     return { ns: all, ew: [] }
