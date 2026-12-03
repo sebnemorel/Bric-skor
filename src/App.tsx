@@ -20,7 +20,12 @@ const TABS: { id: Tab; label: string }[] = [
 const isTdPanel = window.location.pathname.replace(/\/+$/, '') === '/hakem'
 
 export default function App() {
-  return isTdPanel ? <TdPanel /> : <PhoneApp />
+  return (
+    <>
+      {isTdPanel ? <TdPanel /> : <PhoneApp />}
+      <UpdatePrompt />
+    </>
+  )
 }
 
 function PhoneApp() {
@@ -73,7 +78,6 @@ function PhoneApp() {
         <p>Sürüm: {__BUILD_TIME__}</p>
       </div>
 
-      <UpdatePrompt />
     </main>
   )
 }

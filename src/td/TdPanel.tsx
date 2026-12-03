@@ -259,6 +259,7 @@ export default function TdPanel() {
             )}
           </>
         )}
+        <p className="mt-8 text-center text-xs text-slate-400 print:hidden">Sürüm: {__BUILD_TIME__}</p>
       </div>
     </main>
   )
