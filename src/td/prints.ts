@@ -46,6 +46,8 @@ export interface GuideRow {
   nsNext: number | null
   /** Boardlar hangi masaya gider (null: son tur ya da paylaşılan/aynı masa) */
   boardsNext: number | null
+  /** K-G çifti yok: gelen D-B çifti oturur */
+  idleEW?: number
 }
 
 const tableOf = (round: TableAssignment[] | undefined, pair: number, side: 'ns' | 'ew' | 'any') =>
@@ -58,11 +60,12 @@ export function guideCard(m: Movement, table: number): GuideRow[] {
     const a = round[table - 1]
     const next = m.rounds[i + 1]
     const side = howell ? 'any' : 'ew'
-    const ewNext = a.ew !== null && next ? (tableOf(next, a.ew, side)?.table ?? null) : null
+    const ewPair = a.ew ?? a.idleEW ?? null
+    const ewNext = ewPair !== null && next ? (tableOf(next, ewPair, side)?.table ?? next.find(o => o.idleEW === ewPair)?.table ?? null) : null
     const nsNext = next ? (tableOf(next, a.ns, howell ? 'any' : 'ns')?.table ?? null) : null
     const nextBoards = next?.filter(o => o.boards.length > 0 && a.boards.length > 0 && o.boards[0] === a.boards[0])
     const boardsNext = next && nextBoards && nextBoards.length === 1 ? nextBoards[0].table : null
-    return { round: i + 1, ns: a.ns, ew: a.ew, boards: a.boards, ewNext, nsNext, boardsNext }
+    return { round: i + 1, ns: a.ns, ew: a.ew, boards: a.boards, ewNext, nsNext, boardsNext, idleEW: a.idleEW }
   })
 }
 

@@ -1,7 +1,7 @@
 // Supabase ile konuşan kısım. Ortam değişkenleri yoksa uygulama "sadece bu telefon" modunda çalışır.
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js'
-import type { CustomMovementData, MovementKind } from '../tournament/movement'
+import type { ByeInfo, CustomMovementData, MovementKind } from '../tournament/movement'
 import type { PairInfo, PairNames, PlayerCategory } from '../tournament/pairs'
 import { resultKey, type BoardResult, type Results } from '../tournament/results'
 import { fromRow, pairFromRow, pairToRow, toRow, type PairRow, type ResultRow } from './sync'
@@ -29,6 +29,7 @@ export interface ArchiveEntry {
   boardsPerRound: number
   movement: MovementKind | null
   movementData?: CustomMovementData | null
+  bye?: ByeInfo | null
   createdAt: string
   finishedAt: string | null // null = devam ediyor
 }
@@ -42,6 +43,7 @@ export interface CloudTournament {
   boardsPerRound: number
   movement?: MovementKind | null
   movementData?: CustomMovementData | null
+  bye?: ByeInfo | null
   finishedAt?: string | null
 }
 
@@ -238,6 +240,35 @@ export function subscribeTimer(tournamentId: string, onChange: (row: TimerRow) =
         onChange({ round: r.round, roundMinutes: r.round_minutes, endsAt: r.ends_at, remainingSec: r.remaining_sec })
       },
     )
+    .subscribe()
+  return () => {
+    void db().removeChannel(channel)
+  }
+}
+
+/** Eksik çift bilgisini okur (kayıt yoksa null: D-B eksik, gelen yok). Eski SQL'de hata vermez. */
+export async function getBye(tournamentId: string): Promise<ByeInfo | null> {
+  const { data, error } = await db().from('byes').select('side,arrived').eq('tournament_id', tournamentId).maybeSingle()
+  if (error) return null
+  return data ? { side: data.side as 'NS' | 'EW', arrived: data.arrived } : null
+}
+
+/** Hakem: eksik çift tarafını / geliş turunu yazar. */
+export async function setBye(tournamentId: string, secret: string, bye: { side: 'NS' | 'EW'; arrived: number | null }): Promise<boolean> {
+  const { data, error } = await db().rpc('td_set_bye', { p_id: tournamentId, p_secret: secret, p_side: bye.side, p_arrived: bye.arrived })
+  if (error) fail('Eksik çift bilgisi kaydedilemedi (14_bye.sql çalıştırıldı mı?).', error)
+  return data === true
+}
+
+/** Eksik çift değişikliklerini canlı dinler. */
+export function subscribeBye(tournamentId: string, onChange: (bye: ByeInfo) => void): () => void {
+  const channel: RealtimeChannel = db()
+    .channel(`bye:${tournamentId}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'byes', filter: `tournament_id=eq.${tournamentId}` }, payload => {
+      if (payload.eventType === 'DELETE') return
+      const r = payload.new as { side: 'NS' | 'EW'; arrived: number | null }
+      onChange({ side: r.side, arrived: r.arrived })
+    })
     .subscribe()
   return () => {
     void db().removeChannel(channel)

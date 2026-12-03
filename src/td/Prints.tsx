@@ -295,11 +295,21 @@ function GuideDoc({ t, m, howell, names }: { t: TdTournament; m: Movement; howel
                   <tr key={r.round}>
                     <td className={`${td} font-bold`}>{r.round}</td>
                     <td className={td}>
-                      <b>{howell ? `Çift ${r.ns}` : r.ns}</b>{' '}
-                      <span className="text-xs text-slate-500">{pairNames(names, 'NS', r.ns)}</span>
+                      {r.idleEW ? (
+                        <span className="text-slate-400">— (boş)</span>
+                      ) : (
+                        <>
+                          <b>{howell ? `Çift ${r.ns}` : r.ns}</b>{' '}
+                          <span className="text-xs text-slate-500">{pairNames(names, 'NS', r.ns)}</span>
+                        </>
+                      )}
                     </td>
                     <td className={td}>
-                      {r.ew === null ? (
+                      {r.idleEW ? (
+                        <span className="text-slate-400">
+                          <b>{r.idleEW}</b> oturur
+                        </span>
+                      ) : r.ew === null ? (
                         <span className="text-slate-400">oturur</span>
                       ) : (
                         <>
@@ -316,9 +326,9 @@ function GuideDoc({ t, m, howell, names }: { t: TdTournament; m: Movement; howel
                         ) : (
                           <>
                             {howell && r.nsNext !== null && r.nsNext !== table && <div>Çift {r.ns} → Masa {r.nsNext}</div>}
-                            {r.ew !== null && r.ewNext !== null && r.ewNext !== table && (
+                            {(r.ew ?? r.idleEW) != null && r.ewNext !== null && r.ewNext !== table && (
                               <div>
-                                {howell ? `Çift ${r.ew}` : `D-B ${r.ew}`} → Masa {r.ewNext}
+                                {howell ? `Çift ${r.ew}` : `D-B ${r.ew ?? r.idleEW}`} → Masa {r.ewNext}
                               </div>
                             )}
                             {r.boardsNext !== null && r.boardsNext !== table && <div>Boardlar → Masa {r.boardsNext}</div>}

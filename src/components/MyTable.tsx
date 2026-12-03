@@ -162,9 +162,12 @@ export function MyTableView({ tournament, m, table, openBoard, openStandings, on
         </Card>
       ) : a.ew === null ? (
         <Card className="text-center">
-          <div className="text-lg font-bold">Bu tur oturuyorsunuz</div>
+          <div className="text-lg font-bold">{a.idleEW ? 'Bu tur masa boş' : 'Bu tur oturuyorsunuz'}</div>
           <p className="text-sm text-slate-500">
-            {howell ? 'Çift' : 'K-G'} {a.ns} bu turda oynamıyor. Sıradaki tura geçmek için + ile ilerleyin.
+            {a.idleEW
+              ? `Bu masanın K-G çifti yok; bu tur gelen D-B ${a.idleEW} oturur.`
+              : `${howell ? 'Çift' : 'K-G'} ${a.ns} bu turda oynamıyor.`}{' '}
+            Sıradaki tura geçmek için + ile ilerleyin.
           </p>
         </Card>
       ) : (

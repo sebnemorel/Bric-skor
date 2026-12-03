@@ -9,6 +9,7 @@ import {
   verifyAdminPin,
 } from '../cloud/api'
 import { isValidCode, normalizeCode } from '../cloud/sync'
+import { sameBye, useBye } from '../cloud/useBye'
 import { useCloudSync, type SyncStatus } from '../cloud/useCloudSync'
 import { availableKinds, createMovement, isHowell, MAX_PAIRS, MAX_STATIONARY_BOARDS, MIN_PAIRS, type Movement, type MovementKind, movementOf } from '../tournament/movement'
 import {
@@ -181,6 +182,11 @@ function Setup({ onCreate }: { onCreate: (t: NewTournament, shared: boolean, pin
           {m.missingEW !== null && (
             <p className="mt-3 rounded-lg bg-amber-50 p-2 text-sm text-amber-800">
               Çift sayısı tek: D-B {m.missingEW} yok, her tur bir K-G çifti oturur.
+            </p>
+          )}
+          {m.missingNS != null && (
+            <p className="mt-3 rounded-lg bg-amber-50 p-2 text-sm text-amber-800">
+              Çift sayısı tek: K-G {m.missingNS} yok, her tur bir D-B çifti oturur.
             </p>
           )}
           {m.type === 'howell' && (
@@ -883,6 +889,7 @@ function fromCloud(ct: NonNullable<Awaited<ReturnType<typeof joinTournament>>>, 
     boardsPerRound: ct.boardsPerRound,
     movement: ct.movement ?? undefined,
     movementData: ct.movementData ?? undefined,
+    bye: ct.bye ?? undefined,
     createdAt: Date.now(),
     results: {},
     cloud: { id: ct.id, code: ct.code },
@@ -915,6 +922,15 @@ export default function Tournament() {
   const [view, setView] = useState<View>({ kind: 'round' })
   const [linkError, setLinkError] = useState<string | null>(null)
   const sync = useCloudSync(tournament, setTournament)
+  // Eksik çift (taraf / geç gelen çift) hakem değiştirince bu telefonun hareketi de güncellenir
+  useBye(tournament?.cloud?.id, bye =>
+    setTournament(t => {
+      if (!t || sameBye(t.bye, bye)) return t
+      const next = { ...t, bye }
+      saveTournament(next)
+      return next
+    }),
+  )
 
   // Masa QR'ıyla açıldıysa: katıl ve masayı seç (bir kez)
   const linkHandled = useRef(false)

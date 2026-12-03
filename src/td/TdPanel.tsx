@@ -8,6 +8,7 @@ import McBridgeCard from './McBridgeCard'
 import McImport from './McImport'
 import SetupTab from './SetupTab'
 import LiveTab from './LiveTab'
+import type { ByeInfo } from '../tournament/movement'
 import BigScreen from './BigScreen'
 import Prints from './Prints'
 import TableQRs from './TableQRs'
@@ -88,7 +89,7 @@ function QrView({ t }: { t: TdTournament }) {
   )
 }
 
-function Ready({ t, onNew, onFinished }: { t: TdTournament; onNew: () => void; onFinished: () => void }) {
+function Ready({ t, onNew, onFinished, onBye }: { t: TdTournament; onNew: () => void; onFinished: () => void; onBye: (bye: ByeInfo) => void }) {
   const [view, setView] = useState<'live' | 'qr' | 'print'>('live')
 
   return (
@@ -141,7 +142,7 @@ function Ready({ t, onNew, onFinished }: { t: TdTournament; onNew: () => void; o
       </section>
 
       {t.mc && <McBridgeCard t={t} />}
-      {view === 'live' ? <LiveTab td={t} onFinished={onFinished} /> : view === 'qr' ? <QrView t={t} /> : <Prints t={t} />}
+      {view === 'live' ? <LiveTab td={t} onFinished={onFinished} onBye={onBye} /> : view === 'qr' ? <QrView t={t} /> : <Prints t={t} />}
     </div>
   )
 }
@@ -245,6 +246,11 @@ function TdPanelMain() {
                 }}
                 onFinished={() => {
                   const t = { ...td, finished: true }
+                  saveTd(t)
+                  setTd(t)
+                }}
+                onBye={bye => {
+                  const t = { ...td, bye }
                   saveTd(t)
                   setTd(t)
                 }}

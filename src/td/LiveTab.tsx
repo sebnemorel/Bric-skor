@@ -10,7 +10,10 @@ import ScoringToggle from '../components/ScoringToggle'
 import { combinedStandings, computeStandings, signedImps, type ScoringMode, type Standing } from '../tournament/standings'
 import { useTimer } from '../timer/useTimer'
 import TimerControl from './TimerControl'
-import { openBigScreen, type TdTournament } from './tdStorage'
+import { hasBye, openBigScreen, type TdTournament } from './tdStorage'
+import ByeCard from './ByeCard'
+import { sameBye, useBye } from '../cloud/useBye'
+import type { ByeInfo } from '../tournament/movement'
 import { useTdLive } from './useTdLive'
 
 const MINUTES_PER_BOARD = 7.5
@@ -122,11 +125,15 @@ function StandingList({ title, list, side, howell, names, mode }: {
   )
 }
 
-export default function LiveTab({ td, onFinished }: { td: TdTournament; onFinished: () => void }) {
+export default function LiveTab({ td, onFinished, onBye }: { td: TdTournament; onFinished: () => void; onBye: (bye: ByeInfo) => void }) {
   const m = movementOf(td)
   const howell = isHowell(m)
   const { results, setResults, names, live, error } = useTdLive(td.id)
   const { timer, now, setLocal } = useTimer(td.id)
+  // başka bir hakem cihazı eksik çifti değiştirdiyse burada da güncelle
+  useBye(td.id, b => {
+    if (!sameBye(td.bye, b)) onBye(b)
+  })
   const [editBoard, setEditBoard] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
@@ -213,6 +220,8 @@ export default function LiveTab({ td, onFinished }: { td: TdTournament; onFinish
             )}
           </section>
           {(error || msg) && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error ?? msg}</p>}
+
+          {hasBye(td) && !finished && <ByeCard td={td} names={names} currentRound={timer?.round ?? null} onBye={onBye} />}
 
           <ProgressGrid m={m} results={results} currentRound={timer?.round ?? null} openBoard={setEditBoard} />
 

@@ -1,5 +1,5 @@
 // Hakem bilgisayarında kurulan turnuva (bu bilgisayar o turnuvanın hakemidir).
-import type { CustomMovementData, MovementKind } from '../tournament/movement'
+import type { ByeInfo, CustomMovementData, MovementKind } from '../tournament/movement'
 
 export interface TdTournament {
   id: string
@@ -11,6 +11,7 @@ export interface TdTournament {
   boardsPerRound: number
   movement: MovementKind
   movementData?: CustomMovementData
+  bye?: ByeInfo
   /** Magic Contest dosyasından açıldıysa: dosya adı ve bölüm (köprü programı skorları bu bölüme yazar) */
   mc?: { file: string; section: number; letter: string }
   createdAt: number
@@ -48,4 +49,9 @@ export function openBigScreen(mode: 'imp' | 'mp') {
   const w = window.open(url, 'bric-buyuk-ekran', 'popup,width=1280,height=800')
   if (!w) window.location.href = url // açılır pencere engellendiyse aynı sekmede aç
   else w.focus()
+}
+
+/** Bu turnuvada eksik çift kavramı var mı (tek sayıda çift, hazır hareket)? */
+export function hasBye(t: TdTournament) {
+  return t.pairCount % 2 === 1 && (t.movement === 'mitchell' || t.movement === 'howell') && t.pairCount > 4
 }

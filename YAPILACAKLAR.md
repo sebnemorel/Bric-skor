@@ -77,3 +77,11 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
     doğrusu kendiliğinden gelir. 03.12.2026 MC 4.18 ile denendi ✓
   - Turnuva günü sırası: önce MC'de Enter results + Bridgemate ☑, sonra köprü. .bws'yi OneDrive dışında tutmak daha güvenli.
   - Not: Hakem bilgisayarının interneti kesilince köprü bekler, bağlantı gelince devam eder.
+
+## Magic Contest yerine tek başına (03.12.2026)
+- [x] Büyük ekran: ayrı pencerede, beyaz, saat + canlı sıralama (yüzde/IMP), sayfa sayfa döner
+- [x] Çıktılar: sonuç listesi (+kategoriler), board frekans tabloları, çift skor kartları, masa yön kartları
+- [x] Eksik çift: tek sayıda çiftte K-G ya da D-B tarafı seçilir; geç gelen çift "Eksik çift geldi" ile
+      seçilen turdan itibaren oynar, telefonlar canlı güncellenir (14_bye.sql)
+- [ ] Takım ve bireysel turnuvalar, puan ligi
+- [ ] Hakem kararları (ortalama+/−, bölünmüş skor, ceza)

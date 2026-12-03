@@ -160,6 +160,7 @@ sonuçta en yüksek ve en düşük hariç, 10'a yuvarlanmış) alınır, her sko
 1. Turnuvayı Magic Contest'te **Bridgemate** seçeneğiyle kur; Magic Contest bir **.bws** dosyası oluşturur.
 2. Hakem paneli → **Magic Contest dosyasından** → .bws dosyasını seç. Hareket (Mitchell, Howell, Appendix…) dosyadan
    aynen alınır, masa QR'ları hazırlanır. (`13_custom_movement.sql` çalıştırılmış olmalı.)
+   Eksik çift / geç gelen çift için `14_bye.sql`.
 3. Hakem panelindeki **Köprü programını indir** ile `kopru.ps1` dosyasını indir ve Magic Contest bilgisayarında çalıştır:
    `powershell -ExecutionPolicy Bypass -File .\kopru.ps1`
 4. Köprü, telefonlardan gelen onaylı skorları her 5 saniyede bir .bws dosyasının `ReceivedData` tablosuna Bridgemate

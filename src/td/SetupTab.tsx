@@ -1,6 +1,6 @@
 // Hakem paneli · Turnuva kurulumu: hareket, çift/board sayısı ve çiftlerin oyuncuları (numarayla).
 import { useState } from 'react'
-import { createTournament, newAdminSecret, upsertPair, type Player } from '../cloud/api'
+import { createTournament, newAdminSecret, setBye, upsertPair, type Player } from '../cloud/api'
 import {
   availableKinds,
   createMovement,
@@ -90,6 +90,7 @@ export default function SetupTab({ players, onCreated }: { players: Player[]; on
   const [totalBoards, setTotalBoards] = useState(24)
   const [boardsPerRound, setBoardsPerRound] = useState(3)
   const [pin, setPin] = useState('')
+  const [byeSide, setByeSide] = useState<'NS' | 'EW'>('EW')
   const [pairs, setPairs] = useState<Record<string, PairForm>>({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -98,7 +99,9 @@ export default function SetupTab({ players, onCreated }: { players: Player[]; on
   const kinds = availableKinds(pairCount)
   const valid = kinds.includes(kind)
   const boards = kind === 'stationary' ? totalBoards : boardsPerRound
-  const m = valid ? createMovement(pairCount, boards, kind) : null
+  const oddMitchell = kind === 'mitchell' && pairCount % 2 === 1
+  const bye = oddMitchell ? { side: byeSide } : null
+  const m = valid ? createMovement(pairCount, boards, kind, null, bye) : null
   const howell = m ? isHowell(m) : false
 
   const rows: { key: string; side: Side; n: number }[] = []
@@ -147,11 +150,12 @@ export default function SetupTab({ players, onCreated }: { players: Player[]; on
       const adminSecret = newAdminSecret()
       const input = { name: name.trim(), date: date.trim(), pairCount, boardsPerRound: boards, movement: kind }
       const { id, code } = await createTournament({ ...input, adminSecret, pin: pin || undefined })
+      if (bye && bye.side === 'NS') await setBye(id, adminSecret, { side: 'NS', arrived: null })
       for (const r of rows) {
         const i = info(r.key)
         if (i) await upsertPair(id, r.key, i)
       }
-      onCreated({ ...input, id, code, adminSecret })
+      onCreated({ ...input, id, code, adminSecret, ...(bye ? { bye } : {}) })
     } catch (e) {
       setError((e as Error).message)
       setBusy(false)
@@ -245,6 +249,30 @@ export default function SetupTab({ players, onCreated }: { players: Player[]; on
               onChange={e => setBoardsPerRound(num(e.target.value, 1, 8))}
             />
           </label>
+        )}
+        {oddMitchell && valid && (
+          <div>
+            <span className="text-sm text-slate-500">Çift sayısı tek: hangi tarafta eksik çift var?</span>
+            <div className="mt-1 grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  ['EW', 'D-B eksik', 'her tur bir K-G çifti oturur'],
+                  ['NS', 'K-G eksik', 'her tur bir D-B çifti oturur'],
+                ] as const
+              ).map(([id, label, hint]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setByeSide(id)}
+                  className={`rounded-xl border p-2 text-left ${byeSide === id ? 'border-emerald-700 bg-emerald-50' : 'border-slate-300 bg-white'}`}
+                >
+                  <div className="text-sm font-semibold">{label}</div>
+                  <div className="text-xs text-slate-500">{hint}</div>
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-slate-500">Eksik çift sonradan gelirse Canlı kontrol'den "Eksik çift geldi" ile eklenir.</p>
+          </div>
         )}
         {m && (
           <p className="text-sm text-slate-600">

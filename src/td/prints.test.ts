@@ -46,3 +46,13 @@ describe('çıktı yardımcıları', () => {
     expect(ewRows.find(r => r.board === b)!.points).toBe('2/2') // batırttı
   })
 })
+
+describe('eksik K-G çiftli yön kartı', () => {
+  it('boş masada oturan D-B çifti bir sonraki masaya gider', () => {
+    const m = createMovement(9, 2, 'mitchell', null, { side: 'NS' })
+    const card = guideCard(m, 5)
+    expect(card[0].ew).toBeNull()
+    expect(card[0].idleEW).toBe(5)
+    expect(card[0].ewNext).toBe(1)
+  })
+})

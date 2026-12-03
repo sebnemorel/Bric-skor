@@ -10,6 +10,7 @@ import { useTimer } from '../timer/useTimer'
 import { progressCount } from './progress'
 import type { TdTournament } from './tdStorage'
 import { useTdLive } from './useTdLive'
+import { useBye } from '../cloud/useBye'
 
 const COLOR = { ok: 'text-slate-900', warn: 'text-amber-600', over: 'text-red-600' } as const
 type BigView = 'both' | 'clock' | 'standings'
@@ -83,7 +84,9 @@ function Column({ col, rows, page, howell, names, mode }: {
 }
 
 export default function BigScreen({ td, initialMode }: { td: TdTournament; initialMode: ScoringMode }) {
-  const m = movementOf(td)
+  const [bye, setByeState] = useState(td.bye)
+  useBye(td.id, setByeState) // geç gelen çift eklenince sıralamada da görünsün
+  const m = movementOf({ ...td, bye })
   const howell = isHowell(m)
   const { results, names, live } = useTdLive(td.id)
   const { timer, now } = useTimer(td.id)

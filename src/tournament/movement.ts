@@ -18,6 +18,14 @@ export interface TableAssignment {
   ew: number | null // D-B çift no (1..); null = karşısında çift yok (oturur/bye)
   boardSet: number // board seti no (1..)
   boards: number[] // bu masada oynanacak board numaraları
+  /** K-G çifti yok (tek sayıda çift, K-G tarafı eksik): bu masaya gelen D-B çifti bu tur oturur */
+  idleEW?: number
+}
+
+/** Tek sayıda çiftte eksik çift: hangi tarafta, geç geldiyse hangi turdan itibaren oynuyor. */
+export interface ByeInfo {
+  side?: 'NS' | 'EW' // varsayılan D-B
+  arrived?: number | null // bu turdan itibaren eksik çift de oynar
 }
 
 export interface Movement {
@@ -29,6 +37,10 @@ export interface Movement {
   boardsPerRound: number
   totalBoards: number // hazırlanması gereken board sayısı
   missingEW: number | null // tek çift sayısında eksik olan D-B çifti
+  /** tek çift sayısında eksik olan K-G çifti (kurulumda K-G tarafı seçildiyse) */
+  missingNS?: number | null
+  /** eksik çift sonradan geldiyse: numarası ve hangi turdan itibaren oynadığı */
+  lateArrival?: { side: 'NS' | 'EW'; pair: number; round: number } | null
   rounds: TableAssignment[][] // rounds[tur][masa]
 }
 
@@ -90,7 +102,7 @@ export function customMovement(data: CustomMovementData): Movement {
 
 const mod = (a: number, n: number) => ((a % n) + n) % n
 
-export function mitchell(pairCount: number, boardsPerRound: number): Movement {
+export function mitchell(pairCount: number, boardsPerRound: number, bye?: ByeInfo | null): Movement {
   if (!Number.isInteger(pairCount) || pairCount < MITCHELL_MIN_PAIRS || pairCount > MAX_PAIRS) {
     throw new Error(`Mitchell için çift sayısı ${MITCHELL_MIN_PAIRS}-${MAX_PAIRS} arasında olmalı`)
   }
@@ -99,7 +111,11 @@ export function mitchell(pairCount: number, boardsPerRound: number): Movement {
   const n = Math.ceil(pairCount / 2) // masa sayısı
   const even = n % 2 === 0
   const roundCount = even ? n - 1 : n
-  const missingEW = pairCount % 2 === 1 ? n : null
+  const odd = pairCount % 2 === 1
+  const side = bye?.side === 'NS' ? 'NS' : 'EW'
+  const arrived = odd && bye?.arrived && bye.arrived >= 1 ? Math.min(bye.arrived, roundCount) : null
+  // eksik çift (henüz gelmediyse ya da bu tur gelmemişse) masada yok
+  const absentIn = (r: number) => odd && (arrived === null || r + 1 < arrived)
 
   const rounds: TableAssignment[][] = []
   for (let r = 0; r < roundCount; r++) {
@@ -112,13 +128,11 @@ export function mitchell(pairCount: number, boardsPerRound: number): Movement {
       const ew = mod(t - r - skip, n) + 1
       // Boardlar aşağı iner: t masasındaki set, (t + r) masasından başlamış settir
       const set = mod(t + r, n)
-      round.push({
-        table: t + 1,
-        ns: t + 1,
-        ew: ew === missingEW ? null : ew,
-        boardSet: set + 1,
-        boards: Array.from({ length: boardsPerRound }, (_, i) => set * boardsPerRound + i + 1),
-      })
+      const boards = Array.from({ length: boardsPerRound }, (_, i) => set * boardsPerRound + i + 1)
+      const absent = absentIn(r)
+      if (absent && side === 'EW' && ew === n) round.push({ table: t + 1, ns: t + 1, ew: null, boardSet: set + 1, boards })
+      else if (absent && side === 'NS' && t + 1 === n) round.push({ table: t + 1, ns: t + 1, ew: null, idleEW: ew, boardSet: set + 1, boards })
+      else round.push({ table: t + 1, ns: t + 1, ew, boardSet: set + 1, boards })
     }
     rounds.push(round)
   }
@@ -129,7 +143,9 @@ export function mitchell(pairCount: number, boardsPerRound: number): Movement {
     tables: n,
     boardsPerRound,
     totalBoards: n * boardsPerRound,
-    missingEW,
+    missingEW: odd && side === 'EW' && arrived === null ? n : null,
+    missingNS: odd && side === 'NS' && arrived === null ? n : null,
+    lateArrival: arrived === null ? null : { side, pair: n, round: arrived },
     rounds,
   }
 }
@@ -177,12 +193,14 @@ const HOWELL_OFFSETS: Record<number, number[]> = {
   10: [0, 2, 6, 10, 14, 7, 11, 4, 17, 5],
 }
 
-function bigHowell(pairCount: number, boardsPerRound: number): Movement {
+function bigHowell(pairCount: number, boardsPerRound: number, bye?: ByeInfo | null): Movement {
   const n = Math.ceil(pairCount / 2) // masa sayısı
   const m = 2 * n - 1 // tur ve board seti sayısı
   const c = HOWELL_OFFSETS[n]
   const inf = 2 * n // sabit çift (tek sayıda çiftte yok)
-  const hasInf = pairCount % 2 === 0
+  const odd = pairCount % 2 === 1
+  const arrived = odd && bye?.arrived && bye.arrived >= 1 ? Math.min(bye.arrived, m) : null
+  const hasInfIn = (r: number) => !odd || (arrived !== null && r + 1 >= arrived) // eksik çift (∞) geldiyse oynar
   const set = (s: number) => Array.from({ length: boardsPerRound }, (_, i) => s * boardsPerRound + i + 1)
 
   const rounds: TableAssignment[][] = []
@@ -192,7 +210,7 @@ function bigHowell(pairCount: number, boardsPerRound: number): Movement {
     const s0 = (r + c[0]) % m
     const hub = r + 1
     round.push(
-      hasInf
+      hasInfIn(r)
         ? { table: 1, ns: r % 2 === 0 ? inf : hub, ew: r % 2 === 0 ? hub : inf, boardSet: s0 + 1, boards: set(s0) }
         : { table: 1, ns: hub, ew: null, boardSet: s0 + 1, boards: set(s0) }, // hub çifti bu tur oturur
     )
@@ -208,15 +226,24 @@ function bigHowell(pairCount: number, boardsPerRound: number): Movement {
     }
     rounds.push(round)
   }
-  return { type: 'howell', pairCount, tables: n, boardsPerRound, totalBoards: m * boardsPerRound, missingEW: null, rounds }
+  return {
+    type: 'howell',
+    pairCount,
+    tables: n,
+    boardsPerRound,
+    totalBoards: m * boardsPerRound,
+    missingEW: null,
+    lateArrival: arrived === null ? null : { side: 'NS', pair: inf, round: arrived },
+    rounds,
+  }
 }
 
-export function howell(pairCount: number, boardsPerRound: number): Movement {
+export function howell(pairCount: number, boardsPerRound: number, bye?: ByeInfo | null): Movement {
   if (!Number.isInteger(pairCount) || pairCount < HOWELL_MIN_PAIRS || pairCount > HOWELL_MAX_PAIRS) {
     throw new Error(`Howell için çift sayısı ${HOWELL_MIN_PAIRS}-${HOWELL_MAX_PAIRS} arasında olmalı`)
   }
   checkBoards(boardsPerRound)
-  if (pairCount > 4) return bigHowell(pairCount, boardsPerRound)
+  if (pairCount > 4) return bigHowell(pairCount, boardsPerRound, bye)
 
   const rounds: TableAssignment[][] = HOWELL_4.map((tables, r) =>
     tables.map(([ns, ew], t) => ({
@@ -283,6 +310,7 @@ export function createMovement(
   boardsPerRound: number,
   kind?: MovementKind | null,
   data?: CustomMovementData | null,
+  bye?: ByeInfo | null,
 ): Movement {
   if (kind === 'custom') {
     if (!data) throw new Error('Bu turnuvanın hareket verisi yok')
@@ -290,8 +318,8 @@ export function createMovement(
   }
   const k = kind ?? (pairCount === 4 ? 'howell' : 'mitchell')
   if (k === 'stationary') return stationary(pairCount, boardsPerRound)
-  if (k === 'howell') return howell(pairCount, boardsPerRound)
-  return mitchell(pairCount, boardsPerRound)
+  if (k === 'howell') return howell(pairCount, boardsPerRound, bye)
+  return mitchell(pairCount, boardsPerRound, bye)
 }
 
 /** Tek kazananlı (çiftler yön değiştirir, tek sıralama): Howell ya da öyle bir Magic Contest hareketi. */
@@ -303,8 +331,9 @@ export function movementOf(t: {
   boardsPerRound: number
   movement?: MovementKind | null
   movementData?: CustomMovementData | null
+  bye?: ByeInfo | null
 }): Movement {
-  return createMovement(t.pairCount, t.boardsPerRound, t.movement, t.movementData)
+  return createMovement(t.pairCount, t.boardsPerRound, t.movement, t.movementData, t.bye)
 }
 
 /** Hareketteki tüm çift numaraları (Howell'de tek liste, Mitchell'de K-G ve D-B ayrı). */
@@ -318,10 +347,11 @@ export function pairNumbers(m: Movement): { ns: number[]; ew: number[] } {
   }
   if (isHowell(m)) {
     const all = Array.from({ length: m.pairCount }, (_, i) => i + 1)
+    if (m.lateArrival) all.push(m.lateArrival.pair) // sonradan gelen çift
     return { ns: all, ew: [] }
   }
-  const ns = Array.from({ length: m.tables }, (_, i) => i + 1)
-  return { ns, ew: ns.filter(p => p !== m.missingEW) }
+  const tables = Array.from({ length: m.tables }, (_, i) => i + 1)
+  return { ns: tables.filter(p => p !== m.missingNS), ew: tables.filter(p => p !== m.missingEW) }
 }
 
 /** Bir D-B çiftinin turdaki yeri (masa kartı için). */

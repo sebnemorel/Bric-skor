@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { availableKinds, createMovement, howell, mitchell, type Movement } from './movement'
+import { availableKinds, createMovement, howell, mitchell, pairNumbers, type Movement } from './movement'
 
 /** Bir hareketin briç kurallarına uyup uymadığını kontrol eder. */
 function checkRules(m: Movement) {
@@ -219,5 +219,54 @@ describe('büyük Howell', () => {
     expect(availableKinds(13)).toContain('howell')
     expect(availableKinds(20)).toContain('howell')
     expect(availableKinds(21)).not.toContain('howell')
+  })
+})
+
+describe('eksik çift ve geç gelen çift', () => {
+  it('Mitchell, K-G tarafı eksik: son masada D-B çifti oturur', () => {
+    const m = createMovement(9, 2, 'mitchell', null, { side: 'NS' }) // 5 masa
+    expect(m.missingNS).toBe(5)
+    expect(m.missingEW).toBeNull()
+    for (const round of m.rounds) {
+      const last = round[4]
+      expect(last.ew).toBeNull()
+      expect(last.idleEW).toBeGreaterThan(0)
+      expect(round.filter(a => a.ew === null)).toHaveLength(1)
+    }
+    // her D-B çifti bir kez oturur
+    expect(new Set(m.rounds.map(r => r[4].idleEW)).size).toBe(5)
+    expect(pairNumbers(m)).toEqual({ ns: [1, 2, 3, 4], ew: [1, 2, 3, 4, 5] })
+  })
+
+  it('Mitchell, D-B eksik çift 2. turda geldi: 1. turda oturma, sonra oynar', () => {
+    const m = createMovement(9, 2, 'mitchell', null, { arrived: 2 })
+    expect(m.missingEW).toBeNull()
+    expect(m.lateArrival).toEqual({ side: 'EW', pair: 5, round: 2 })
+    expect(m.rounds[0].filter(a => a.ew === null)).toHaveLength(1)
+    for (const round of m.rounds.slice(1)) expect(round.every(a => a.ew !== null)).toBe(true)
+    expect(pairNumbers(m).ew).toEqual([1, 2, 3, 4, 5])
+  })
+
+  it('Mitchell, K-G eksik çift 3. turda geldi', () => {
+    const m = createMovement(9, 2, 'mitchell', null, { side: 'NS', arrived: 3 })
+    expect(m.rounds[1][4].ew).toBeNull()
+    expect(m.rounds[2][4].ew).not.toBeNull()
+    expect(pairNumbers(m).ns).toEqual([1, 2, 3, 4, 5])
+  })
+
+  it('Howell 7 çift, eksik çift (8) 2. turda geldi', () => {
+    const m = createMovement(7, 2, 'howell', null, { arrived: 2 })
+    expect(m.rounds[0].filter(a => a.ew === null)).toHaveLength(1)
+    for (const round of m.rounds.slice(1)) {
+      expect(round.every(a => a.ew !== null)).toBe(true)
+      expect(round.flatMap(a => [a.ns, a.ew])).toContain(8)
+    }
+    expect(pairNumbers(m).ns).toHaveLength(8)
+  })
+
+  it('bilgi verilmezse eski davranış (D-B eksik)', () => {
+    const m = createMovement(9, 2, 'mitchell')
+    expect(m.missingEW).toBe(5)
+    expect(m.lateArrival).toBeNull()
   })
 })
