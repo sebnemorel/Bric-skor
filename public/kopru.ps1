@@ -131,15 +131,18 @@ function Now-Time { return ([datetime]'1899-12-30').Add((Get-Date).TimeOfDay) }
 $insertSql = 'INSERT INTO ReceivedData ([Section],[Table],[Round],[Board],[PairNS],[PairEW],[Declarer],[NS/EW],[Contract],[Result],[LeadCard],[Remarks],[DateLog],[TimeLog],[Processed],[Erased]) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
 $selectSql = 'SELECT [Table],[Round],[Board],[PairNS],[PairEW],[Declarer],[NS/EW],[Contract],[Result] FROM ReceivedData WHERE [ID]=?'
 
-# Bir satırın "silindi" (Erased) kopyasını ekler — Bridgemate'te skor silinince BCS böyle yazar
-function Write-Erase($conn, [int]$oldId) {
-  $rd = (New-Cmd $conn $selectSql @($oldId)).ExecuteReader()
-  if (-not $rd.Read()) { $rd.Close(); return $oldId }
-  $dec = if ($rd['Declarer'] -is [System.DBNull]) { 0 } else { [int]$rd['Declarer'] }
-  $vals = @([int]$Section, [int]$rd['Table'], [int]$rd['Round'], [int]$rd['Board'], [int]$rd['PairNS'], [int]$rd['PairEW'], $dec, [string]$rd['NS/EW'], [string]$rd['Contract'], [string]$rd['Result'], '', '', (Now-Date), (Now-Time), $false, $true)
+# Bir masa/tur/board için dosyadaki bütün satırları siler. Magic Contest sonuçları yeniden okurken (sonuç silinince,
+# program yeniden açılınca) o masa/board için ilk bulduğu satırı alıyor; bu yüzden dosyada hep TEK ve GÜNCEL satır kalmalı.
+$deleteSql = 'DELETE FROM ReceivedData WHERE [Section]=? AND [Table]=? AND [Round]=? AND [Board]=?'
+function Clear-Slot($conn, [int]$table, [int]$round, [int]$board) {
+  [void](New-Cmd $conn $deleteSql @([int]$Section, $table, $round, $board)).ExecuteNonQuery()
+}
+function Slot-Of($conn, [int]$id) {
+  $rd = (New-Cmd $conn $selectSql @($id)).ExecuteReader()
+  $slot = $null
+  if ($rd.Read()) { $slot = @([int]$rd['Table'], [int]$rd['Round'], [int]$rd['Board']) }
   $rd.Close()
-  [void](New-Cmd $conn $insertSql $vals).ExecuteNonQuery()
-  return [int](New-Cmd $conn 'SELECT @@IDENTITY' @()).ExecuteScalar()
+  return ,$slot
 }
 
 $headers = @{ apikey = $AnonKey; Authorization = "Bearer $AnonKey" }
@@ -168,23 +171,28 @@ while ($true) {
         Say ("Masa {0} · Board {1}: {2} {3} ({4}) yazıldı" -f $rec.Table, $rec.Board, $rec.Contract, $rec.Result, $rec.Seat) 'Cyan'
         $changed++
       } elseif ($state[$key].sig -ne $sig) {
-        # Düzeltme: önce eski skorun "silindi" satırı, sonra yeni skor (Bridgemate'te sil + yeniden gir gibi)
-        if ($state[$key].sig -ne 'SILINDI') { [void](Write-Erase $conn $state[$key].id) }
+        # Düzeltme: o masa/board'un eski satırlarını sil, güncel skoru tek satır olarak yaz
+        if ($state[$key].sig -ne 'SILINDI') {
+          $old = Slot-Of $conn $state[$key].id
+          if ($old) { Clear-Slot $conn $old[0] $old[1] $old[2] }
+        }
+        Clear-Slot $conn $rec.Table $rec.Round $rec.Board
         [void](New-Cmd $conn $insertSql @([int]$Section, $rec.Table, $rec.Round, $rec.Board, $rec.PairNS, $rec.PairEW, $rec.Declarer, $rec.Seat, $rec.Contract, $rec.Result, '', '', (Now-Date), (Now-Time), $false, $false)).ExecuteNonQuery()
         $id = [int](New-Cmd $conn 'SELECT @@IDENTITY' @()).ExecuteScalar()
         $state[$key] = @{ id = $id; sig = $sig }
         Say ("Masa {0} · Board {1}: DÜZELTİLDİ → {2} {3}" -f $rec.Table, $rec.Board, $rec.Contract, $rec.Result) 'Yellow'
-        Say ("   Magic Contest'te kontrol edin: Round {0}, Masa {1}, Board {2}. Değişmediyse Edit ile elle düzeltin." -f $rec.Round, $rec.Table, $rec.Board) 'Magenta'
+        Say ("   Magic Contest'te Round {0}, Masa {1}, Board {2} sonucunu silin; doğrusu kendiliğinden gelir." -f $rec.Round, $rec.Table, $rec.Board) 'Magenta'
         $changed++
       }
     }
     # Telefonda/hakem panelinde silinen skorlar
     foreach ($key in @($state.Keys)) {
       if (-not $seen.ContainsKey($key) -and $state[$key].sig -ne 'SILINDI') {
-        $state[$key].id = Write-Erase $conn $state[$key].id
+        $old = Slot-Of $conn $state[$key].id
+        if ($old) { Clear-Slot $conn $old[0] $old[1] $old[2] }
         $state[$key].sig = 'SILINDI'
         Say "Board $key skoru silindi" 'Yellow'
-        Say '   Magic Contest''te kontrol edin; sonuç hâlâ duruyorsa elle silin.' 'Magenta'
+        Say '   Magic Contest''te de o sonucu silin.' 'Magenta'
         $changed++
       }
     }

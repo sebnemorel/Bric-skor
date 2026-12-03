@@ -57,9 +57,9 @@ export default function McBridgeCard({ t }: { t: TdTournament }) {
         "Lock file bulunamadı / BCS" uyarısına <b>Evet</b> de; BCS'yi açmaya gerek yok, köprü onun yerine geçer.
       </p>
       <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900">
-        <b>Düzeltmeler:</b> Burada bir skoru düzeltir ya da silersen köprü bunu Magic Contest'e "sil + yeniden gir" olarak
-        bildirir. Köprü penceresi hangi masa ve board olduğunu yazar; Magic Contest'te o sonuca bir bak, değişmediyse
-        sonuç ekranında <b>Edit</b> ile elle düzelt.
+        <b>Düzeltmeler:</b> Burada bir skoru düzeltirsen köprü dosyadaki eski skoru siler, doğrusunu yazar. Magic Contest dolu
+        bir sonucu kendiliğinden değiştirmez: sonuç ekranında o masa/board'un sonucunu <b>sil</b>, doğrusu kendiliğinden gelir.
+        Köprü penceresi hangi masa ve board olduğunu yazar.
       </p>
     </section>
   )
