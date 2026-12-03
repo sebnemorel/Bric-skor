@@ -82,7 +82,7 @@ type NewTournament = Pick<T, 'name' | 'date' | 'pairCount' | 'boardsPerRound' | 
 
 const KIND_INFO: Record<MovementKind, { label: string; hint: string }> = {
   stationary: { label: 'Sabit masalar', hint: 'Çiftler bütün akşam aynı masada kalır, her masa aynı boardları oynar' },
-  howell: { label: 'Howell', hint: 'Sadece 4 çift: herkes herkesle oynar, tek sıralama' },
+  howell: { label: 'Howell', hint: '4–20 çift: herkes herkesle oynar, çiftler masa ve yön değiştirir, tek sıralama' },
   mitchell: { label: 'Mitchell', hint: '5+ çift: K-G sabit, D-B ve boardlar her tur yer değiştirir' },
 }
 
@@ -110,7 +110,7 @@ function Setup({ onCreate }: { onCreate: (t: NewTournament, shared: boolean, pin
     kind === 'stationary'
       ? 'Sabit masalarda her masada iki çift oturur: çift sayısı çift olmalı (4, 6, 8…).'
       : kind === 'howell'
-        ? 'Howell şimdilik sadece 4 çift (2 masa) için hazır.'
+        ? 'Howell 4–20 çift için hazır.'
         : 'Mitchell için en az 5 çift gerekir.'
 
   return (

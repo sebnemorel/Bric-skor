@@ -24,7 +24,7 @@ import type { TdTournament } from './tdStorage'
 
 const KINDS: { id: MovementKind; label: string; hint: string }[] = [
   { id: 'stationary', label: 'Sabit masalar', hint: 'Çiftler bütün akşam aynı masada, her masa aynı boardları oynar' },
-  { id: 'howell', label: 'Howell', hint: 'Sadece 4 çift: herkes herkesle oynar, tek sıralama' },
+  { id: 'howell', label: 'Howell', hint: '4–20 çift: herkes herkesle oynar, çiftler masa ve yön değiştirir, tek sıralama' },
   { id: 'mitchell', label: 'Mitchell', hint: '5+ çift: K-G sabit, D-B ve boardlar her tur yer değiştirir' },
 ]
 
@@ -219,7 +219,7 @@ export default function SetupTab({ players, onCreated }: { players: Player[]; on
               {kind === 'stationary'
                 ? 'Sabit masalarda çift sayısı çift olmalı (4, 6, 8…).'
                 : kind === 'howell'
-                  ? 'Howell şimdilik sadece 4 çift için hazır.'
+                  ? 'Howell 4–20 çift için hazır.'
                   : 'Mitchell için en az 5 çift gerekir.'}
             </p>
           )}

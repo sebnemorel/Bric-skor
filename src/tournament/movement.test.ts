@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createMovement, howell, mitchell, type Movement } from './movement'
+import { availableKinds, createMovement, howell, mitchell, type Movement } from './movement'
 
 /** Bir hareketin briç kurallarına uyup uymadığını kontrol eder. */
 function checkRules(m: Movement) {
@@ -128,7 +128,8 @@ describe('Howell (4 çift, 2 masa)', () => {
 
   it('geçersiz girdiler', () => {
     expect(() => createMovement(3, 3)).toThrow()
-    expect(() => howell(6, 3)).toThrow()
+    expect(() => howell(21, 3)).toThrow() // Howell en fazla 20 çift
+    expect(() => howell(3, 3)).toThrow()
   })
 })
 
@@ -155,15 +156,68 @@ describe('Sabit masalar', () => {
   })
 
   it('hareket seçenekleri çift sayısına göre', async () => {
-    const { availableKinds } = await import('./movement')
     expect(availableKinds(4)).toEqual(['stationary', 'howell'])
-    expect(availableKinds(5)).toEqual(['mitchell'])
-    expect(availableKinds(8)).toEqual(['stationary', 'mitchell'])
+    expect(availableKinds(5)).toEqual(['howell', 'mitchell'])
+    expect(availableKinds(8)).toEqual(['stationary', 'howell', 'mitchell'])
+    expect(availableKinds(24)).toEqual(['stationary', 'mitchell'])
   })
 
   it('eski turnuvalar (tür yok) eskisi gibi seçilir', () => {
     expect(createMovement(4, 6).type).toBe('howell')
     expect(createMovement(10, 3).type).toBe('mitchell')
     expect(createMovement(4, 12, 'stationary').type).toBe('stationary')
+  })
+})
+
+describe('büyük Howell', () => {
+  for (let pairs = 5; pairs <= 20; pairs++) {
+    it(`${pairs} çift: herkes herkesle bir kez, her çift her seti bir kez oynar`, () => {
+      const m = createMovement(pairs, 2, 'howell')
+      const n = Math.ceil(pairs / 2)
+      expect(m.tables).toBe(n)
+      expect(m.rounds).toHaveLength(2 * n - 1)
+      const met = new Set<string>()
+      const setsOf = new Map<number, number[]>()
+      const nsCount = new Map<number, number>()
+      for (const round of m.rounds) {
+        const seen = new Set<number>()
+        for (const a of round) {
+          for (const p of [a.ns, a.ew]) {
+            if (p === null) continue
+            expect(p).toBeGreaterThanOrEqual(1)
+            expect(p).toBeLessThanOrEqual(pairs)
+            expect(seen.has(p)).toBe(false) // bir çift turda bir kez
+            seen.add(p)
+          }
+          if (a.ew === null) continue
+          const key = [a.ns, a.ew].sort((x, y) => x - y).join('-')
+          expect(met.has(key)).toBe(false) // iki çift en fazla bir kez karşılaşır
+          met.add(key)
+          for (const p of [a.ns, a.ew]) setsOf.set(p, [...(setsOf.get(p) ?? []), a.boardSet])
+          nsCount.set(a.ns, (nsCount.get(a.ns) ?? 0) + 1)
+        }
+      }
+      expect(met.size).toBe((pairs * (pairs - 1)) / 2) // herkes herkesle
+      for (const [, sets] of setsOf) expect(new Set(sets).size).toBe(sets.length) // set tekrarı yok
+      // yön dengesi: her çift K-G ve D-B'de hemen hemen eşit oturur
+      for (let p = 1; p <= pairs; p++) {
+        const played = setsOf.get(p)!.length
+        expect(Math.abs(2 * (nsCount.get(p) ?? 0) - played)).toBeLessThanOrEqual(1)
+      }
+    })
+  }
+
+  it('8+ çiftte aynı turda iki masa aynı seti oynamaz (10 çift hariç)', () => {
+    for (const pairs of [8, 12, 14, 16, 18, 20]) {
+      const m = createMovement(pairs, 2, 'howell')
+      for (const round of m.rounds) expect(new Set(round.map(a => a.boardSet)).size).toBe(round.length)
+    }
+  })
+
+  it('Howell seçeneği 4–20 çiftte çıkar', () => {
+    expect(availableKinds(4)).toContain('howell')
+    expect(availableKinds(13)).toContain('howell')
+    expect(availableKinds(20)).toContain('howell')
+    expect(availableKinds(21)).not.toContain('howell')
   })
 })

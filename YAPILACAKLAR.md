@@ -22,7 +22,6 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 ## Sonra
 
 - [ ] Android uygulaması (Capacitor ile Play Store)
-- [ ] Howell'i 5-8 çifte genişletmek (şu an sadece 4 çift / 2 masa)
 - [ ] 3 çiftlik akşamlar (1,5 masa) için çözüm
 - [ ] Sonuçları dışa aktarma: PDF / Excel / WhatsApp'ta paylaşma
 
@@ -70,3 +69,6 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [x] Oyuncu ve çiftlerde birden fazla kategori (Erkek kategorisi eklendi)
 - [x] IMP puanlama (Butler/datum), varsayılan; yüzde (MP) seçilebilir
 - [ ] İstenirse: çapraz IMP (cross-IMP) seçeneği
+- [x] Howell 4–20 çift (herkes herkesle; her çift her seti bir kez; telefon board/çift geçişlerini söylüyor)
+- [ ] Magic Contest .bws dosyasından hareket içe aktarma (Appendix vb. bütün hareketler)
+- [ ] Magic Contest köprüsü: telefonlar Bridgemate yerine, sonuçlar .bws dosyasına

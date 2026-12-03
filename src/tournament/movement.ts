@@ -108,9 +108,65 @@ const HOWELL_4: [number, number][][] = [
   [[4, 1], [2, 3]],
 ]
 
+// Büyük Howell (5–20 çift): "çember yöntemi". Son çift (∞) Masa 1'de sabit oturur, diğerleri
+// her tur bir sıra döner; böylece herkes herkesle bir kez oynar. Masa k'de tur r'de oynanan set:
+// (r + c_k) mod m. c_k değerleri, her çiftin her seti tam bir kez oynayacağı ve aynı turda aynı seti
+// oynayan masa sayısı en az olacak şekilde aranarak bulundu (5–6 ve 10 çiftte bazı masalar
+// aynı turda aynı boardları paylaşır; bu küçük Howell'lerde olağandır).
+// Tek sayıda çiftte ∞ çifti yoktur: Masa 1'e düşen çift o tur oturur.
+export const HOWELL_MIN_PAIRS = 4
+export const HOWELL_MAX_PAIRS = 20
+const HOWELL_OFFSETS: Record<number, number[]> = {
+  3: [0, 0, 0],
+  4: [0, 2, 4, 1],
+  5: [0, 2, 6, 8, 2],
+  6: [0, 3, 5, 9, 1, 4],
+  7: [0, 3, 5, 9, 1, 6, 2],
+  8: [0, 2, 7, 11, 6, 1, 13, 5],
+  9: [0, 2, 6, 8, 3, 7, 4, 16, 5],
+  10: [0, 2, 6, 10, 14, 7, 11, 4, 17, 5],
+}
+
+function bigHowell(pairCount: number, boardsPerRound: number): Movement {
+  const n = Math.ceil(pairCount / 2) // masa sayısı
+  const m = 2 * n - 1 // tur ve board seti sayısı
+  const c = HOWELL_OFFSETS[n]
+  const inf = 2 * n // sabit çift (tek sayıda çiftte yok)
+  const hasInf = pairCount % 2 === 0
+  const set = (s: number) => Array.from({ length: boardsPerRound }, (_, i) => s * boardsPerRound + i + 1)
+
+  const rounds: TableAssignment[][] = []
+  for (let r = 0; r < m; r++) {
+    const round: TableAssignment[] = []
+    // Masa 1: sabit çift ile turun "merkez" çifti; yön her tur değişir
+    const s0 = (r + c[0]) % m
+    const hub = r + 1
+    round.push(
+      hasInf
+        ? { table: 1, ns: r % 2 === 0 ? inf : hub, ew: r % 2 === 0 ? hub : inf, boardSet: s0 + 1, boards: set(s0) }
+        : { table: 1, ns: hub, ew: null, boardSet: s0 + 1, boards: set(s0) }, // hub çifti bu tur oturur
+    )
+    for (let k = 1; k < n; k++) {
+      const s = (r + c[k]) % m
+      round.push({
+        table: k + 1,
+        ns: ((r + k) % m) + 1,
+        ew: ((r - k + m) % m) + 1,
+        boardSet: s + 1,
+        boards: set(s),
+      })
+    }
+    rounds.push(round)
+  }
+  return { type: 'howell', pairCount, tables: n, boardsPerRound, totalBoards: m * boardsPerRound, missingEW: null, rounds }
+}
+
 export function howell(pairCount: number, boardsPerRound: number): Movement {
-  if (pairCount !== 4) throw new Error('Howell şu an sadece 4 çift (2 masa) için hazır')
+  if (!Number.isInteger(pairCount) || pairCount < HOWELL_MIN_PAIRS || pairCount > HOWELL_MAX_PAIRS) {
+    throw new Error(`Howell için çift sayısı ${HOWELL_MIN_PAIRS}-${HOWELL_MAX_PAIRS} arasında olmalı`)
+  }
   checkBoards(boardsPerRound)
+  if (pairCount > 4) return bigHowell(pairCount, boardsPerRound)
 
   const rounds: TableAssignment[][] = HOWELL_4.map((tables, r) =>
     tables.map(([ns, ew], t) => ({
@@ -163,7 +219,7 @@ export function stationary(pairCount: number, totalBoards: number): Movement {
 export function availableKinds(pairCount: number): MovementKind[] {
   const kinds: MovementKind[] = []
   if (pairCount >= 4 && pairCount % 2 === 0) kinds.push('stationary')
-  if (pairCount === 4) kinds.push('howell')
+  if (pairCount >= HOWELL_MIN_PAIRS && pairCount <= HOWELL_MAX_PAIRS) kinds.push('howell')
   if (pairCount >= MITCHELL_MIN_PAIRS) kinds.push('mitchell')
   return kinds
 }

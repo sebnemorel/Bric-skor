@@ -72,6 +72,10 @@ export function MyTableView({ tournament, m, table, openBoard, openStandings, on
   const a = seat(m, round, table)
   const finished = auto === null
   const howell = isHowell(m)
+  // Bu turda aynı boardları oynayan diğer masalar (küçük Howell'lerde boardlar paylaşılır)
+  const sharedWith = m.rounds[round - 1]
+    .filter(o => o.table !== table && o.ew !== null && o.boardSet === a.boardSet)
+    .map(o => o.table)
   // Yeni tura geçildiyse ve henüz skor girilmediyse: önceki turdan bu tura nasıl geçileceğini göster
   const prevTr = round > 1 ? transition(m, round - 1, table) : null
   const prev = round > 1 ? seat(m, round - 1, table) : null
@@ -111,7 +115,11 @@ export function MyTableView({ tournament, m, table, openBoard, openStandings, on
           <div className="font-bold text-emerald-800">Tur {round - 1} bitti ✓ · Masalar değişiyor</div>
           {howell ? (
             <ul className="space-y-1.5 text-sm">
-              <li>📦 Tur {round - 1} boardlarını ({range(prev.boards)}) kenara koy; bu turda yeni boardlar oynanır.</li>
+              {prevTr.boardsTo !== null && prevTr.boardsTo !== table ? (
+                <li>📦 Tur {round - 1} boardlarını ({range(prev.boards)}) <b>Masa {dative(prevTr.boardsTo)}</b> ver.</li>
+              ) : prevTr.boardsTo === null ? (
+                <li>📦 Tur {round - 1} boardlarını ({range(prev.boards)}) kenara koy; bir sonraki turda kimse oynamıyor.</li>
+              ) : null}
               {prevTr.nsTo !== null && prevTr.nsTo !== table && (
                 <li>🚶 Çift {prev.ns} <b>Masa {dative(prevTr.nsTo)}</b> geçer.</li>
               )}
@@ -119,7 +127,9 @@ export function MyTableView({ tournament, m, table, openBoard, openStandings, on
                 <li>🚶 Çift {prev.ew} <b>Masa {dative(prevTr.ewTo)}</b> geçer.</li>
               )}
               <li>
-                ➡️ Şimdi K-G: <b>Çift {a.ns}</b>, D-B: <b>Çift {a.ew}</b>, boardlar <b>{range(a.boards)}</b>.
+                ➡️ Şimdi K-G: <b>Çift {a.ns}</b>, D-B: <b>{a.ew === null ? 'boş (oturan tur)' : `Çift ${a.ew}`}</b>, boardlar{' '}
+                <b>{range(a.boards)}</b>
+                {prevTr.boardsFrom !== null && prevTr.boardsFrom !== table && <> (Masa {ablative(prevTr.boardsFrom)} gelir)</>}.
               </li>
             </ul>
           ) : (
@@ -153,7 +163,9 @@ export function MyTableView({ tournament, m, table, openBoard, openStandings, on
       ) : a.ew === null ? (
         <Card className="text-center">
           <div className="text-lg font-bold">Bu tur oturuyorsunuz</div>
-          <p className="text-sm text-slate-500">K-G {a.ns} bu turda oynamıyor. Sıradaki tura geçmek için + ile ilerleyin.</p>
+          <p className="text-sm text-slate-500">
+            {howell ? 'Çift' : 'K-G'} {a.ns} bu turda oynamıyor. Sıradaki tura geçmek için + ile ilerleyin.
+          </p>
         </Card>
       ) : (
         <>
@@ -184,9 +196,10 @@ export function MyTableView({ tournament, m, table, openBoard, openStandings, on
             })}
             <div className="border-t border-slate-100 pt-2 text-sm text-slate-500">
               Boardlar: <b className="text-slate-900">{range(a.boards)}</b>
-              {howell && (
+              {sharedWith.length > 0 && (
                 <div className="mt-1 text-xs">
-                  İki masa aynı boardları oynar: yarısını bitirince boardları diğer masayla değiştirin.
+                  Bu turda <b>Masa {sharedWith.join(', ')}</b> de aynı boardları oynuyor: bir board bitince onu diğer masaya
+                  verin, sırayla paylaşın.
                 </div>
               )}
             </div>
