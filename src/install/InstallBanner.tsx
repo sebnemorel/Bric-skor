@@ -51,6 +51,13 @@ function useInstall() {
     const onPrompt = (e: Event) => {
       e.preventDefault() // tarayıcının kendi küçük bildirimini değil, bizim butonu kullan
       setPromptEvent(e as BeforeInstallPromptEvent)
+      // Tarayıcı "kurulabilir" diyorsa uygulama kurulu değildir (ör. sonradan silinmiş): eski "kuruldu" notunu unut
+      try {
+        localStorage.removeItem(INSTALLED_KEY)
+      } catch {
+        // önemli değil
+      }
+      setInstalled(isStandalone())
     }
     const onInstalled = () => {
       setInstalled(true)

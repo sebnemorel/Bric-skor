@@ -94,6 +94,9 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [x] Masa kodları (turnuva kodu + masa no, ör. ABCDEF-3): QR basılamazsa oyuncu kodu girer, telefon o masaya bağlanır
 - [x] Masa telefonu kilidi: hakem olmayan telefon sadece bağlı olduğu masanın skorunu girer (masa değiştirme / tüm masalar hakem şifresiyle; QR okutmak masayı seçer)
   - [ ] İleride sunucu tarafı kontrol (masa başına anahtar) — şimdilik telefon tarafında
+  - [ ] **Howell'de (herkes herkesle) masa telefonu sorunu** — Mitchell'de K-G sabit, telefonu K-G kullanır (Bridgemate gibi), sorun yok.
+        Howell'de herkes yer değiştiriyor: telefon kimde kalacak? Çözüm düşünülecek
+        (ör. telefon masada kalır / sabit oturan çift kullanır / telefon çifte bağlanır ve her tur kendi masasına geçer). 10 Aralık'ta not edildi, şimdi yapılmayacak.
 - [x] Masalarda oyuncuların kendi lisans numarasını girmesi: telefon numarayı gönderir, isimleri hakem bilgisayarı vize listesinden yazar
 - [ ] Masterpoint toplamına göre oturma düzeni (dengeli dağıtım mı seri başı mı — sorulacak)
 - [x] Sonuç listesi: tek tıkla tarihli Excel (sıralama + board sonuçları), MC gibi metin (.txt) ve tarihli adla PDF (Çıktılar)
