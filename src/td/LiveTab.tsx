@@ -170,6 +170,7 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
           results={results}
           initialBoard={editBoard}
           backLabel="Canlı ekran"
+          mode={mode}
           save={(board, ns, r) => adminWriteResult(td.id, td.adminSecret, board, ns, r)}
           onResults={setResults}
           back={() => setEditBoard(null)}

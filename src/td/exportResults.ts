@@ -1,7 +1,7 @@
 // Sonuçları tarihli dosya olarak kaydetme: dosya adı ve Excel sayfalarının satırları.
 import { isHowell, movementOf, pairNumbers } from '../tournament/movement'
 import { CATEGORIES, nameSide, pairCategories, pairKey, pairLabel, type PairNames, type Side } from '../tournament/pairs'
-import type { Results } from '../tournament/results'
+import { isArtificial, type Results } from '../tournament/results'
 import { combinedStandings, computeStandings, rankSubset, type ScoringMode, type Standing } from '../tournament/standings'
 import { contractText, SEAT_TR, tricksText } from './prints'
 import type { TdTournament } from './tdStorage'
@@ -99,8 +99,8 @@ export function resultSheets(t: TdTournament, results: Results, names: PairNames
         contractText(r),
         r.declarer && !r.passed ? SEAT_TR[r.declarer] : '',
         tricksText(r),
-        r.nsScore > 0 ? r.nsScore : null,
-        r.nsScore < 0 ? -r.nsScore : null,
+        isArtificial(r) || r.nsScore <= 0 ? null : r.nsScore,
+        isArtificial(r) || r.nsScore >= 0 ? null : -r.nsScore,
         r.top === 0 ? null : mode === 'imp' ? r.nsIMP : r.nsMP,
         r.top === 0 ? null : mode === 'imp' ? r.ewIMP : r.ewMP,
       ])

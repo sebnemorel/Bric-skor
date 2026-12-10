@@ -1,7 +1,7 @@
 // Skor özeti (rakip onayı için) ve bir boardun bütün masalardaki sonuçları.
 import { isVulnerable } from '../scoring/score'
 import type { Movement } from '../tournament/movement'
-import { boardSlots, formatResult, resultKey, type ContractEntry, type Results } from '../tournament/results'
+import { boardSlots, formatAdjustment, formatResult, isArtificial, resultKey, type ContractEntry, type Results } from '../tournament/results'
 import { Card } from './ui'
 
 const STRAIN_SYMBOL = { C: '♣', D: '♦', H: '♥', S: '♠', NT: 'NT' } as const
@@ -110,8 +110,11 @@ export function BoardAllResults({ m, results, board, highlightNs, onPick }: {
                 {mine && ' · sizin masa'}
               </span>
             </span>
-            <span className="text-sm font-medium">{r ? formatResult(r) : '—'}</span>
-            <span className="w-14 text-right font-semibold">{r ? signed(r.nsScore) : ''}</span>
+            <span className="text-sm font-medium">
+              {r ? formatResult(r) : '—'}
+              {r?.adj && formatAdjustment(r) && <span className="block text-xs font-normal text-amber-700">⚖ {formatAdjustment(r)}</span>}
+            </span>
+            <span className="w-14 text-right font-semibold">{r && !isArtificial(r) ? signed(r.nsScore) : ''}</span>
           </Tag>
         )
       })}

@@ -16,6 +16,7 @@ import {
   DEFAULT_ENTRY,
   entryScore,
   formatResult,
+  isArtificial,
   makeResult,
   resultKey,
   resultToEntry,
@@ -702,7 +703,7 @@ function TableView({ tournament, m, round, table, back, openBoard }: {
               {r ? (
                 <div className="text-right">
                   <div className="font-medium">{r.confirmed && <span className="mr-1 text-xs">🔒</span>}{formatResult(r)}</div>
-                  <div className="text-sm text-slate-500">K-G {signed(r.nsScore)}</div>
+                  {!isArtificial(r) && <div className="text-sm text-slate-500">K-G {signed(r.nsScore)}</div>}
                 </div>
               ) : (
                 <span className="rounded-full bg-emerald-700 px-4 py-1.5 text-sm font-semibold text-white">Gir</span>

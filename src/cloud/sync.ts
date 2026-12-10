@@ -3,7 +3,7 @@
 
 import type { Contract, Seat } from '../scoring/score'
 import { cleanPair, pairKey, type Category, type PairInfo, type PairNames, type Side } from '../tournament/pairs'
-import { resultKey, type BoardResult, type Results } from '../tournament/results'
+import { cleanAdjustment, resultKey, type Adjustment, type BoardResult, type Results } from '../tournament/results'
 
 /** Veritabanındaki `results` tablosunun bir satırı. */
 export interface ResultRow {
@@ -22,6 +22,8 @@ export interface ResultRow {
   device_id: string | null
   vul?: boolean | null
   confirmed?: boolean
+  /** Hakem kararı. Sütun 15_hakem_karari.sql ile eklenir; karar yoksa hiç gönderilmez. */
+  adj?: Adjustment | null
 }
 
 /**
@@ -47,6 +49,7 @@ export function toRow(tournamentId: string, r: BoardResult, deviceId: string): R
     device_id: deviceId,
     vul: r.vul ?? null,
     confirmed: r.confirmed ?? false,
+    ...(r.adj ? { adj: r.adj } : {}),
   }
 }
 
@@ -62,6 +65,8 @@ export function fromRow(row: ResultRow): BoardResult {
     enteredAt: Date.parse(row.entered_at),
   }
   if (row.confirmed) r.confirmed = true
+  const adj = cleanAdjustment(row.adj ?? undefined)
+  if (adj) r.adj = adj
   if (typeof row.vul === 'boolean') r.vul = row.vul
   if (!row.passed && row.contract && row.declarer && row.tricks !== null) {
     r.contract = row.contract

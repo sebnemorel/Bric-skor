@@ -76,3 +76,15 @@ describe('masa kodu', () => {
     expect(parseJoinCode('KX4P92-ab')).toBeNull()
   })
 })
+
+describe('hakem kararı satırı', () => {
+  it('karar yoksa adj gönderilmez, varsa gider ve geri okunur', async () => {
+    const { toRow, fromRow } = await import('./sync')
+    const base = { board: 1, round: 1, table: 1, ns: 1, ew: 1, passed: false, nsScore: 0, enteredAt: 0 }
+    expect('adj' in toRow('t', base, 'd')).toBe(false)
+    const row = toRow('t', { ...base, adj: { ns: 'A+', ew: 'A-' } }, 'd')
+    expect(row.adj).toEqual({ ns: 'A+', ew: 'A-' })
+    expect(fromRow(row).adj).toEqual({ ns: 'A+', ew: 'A-' })
+    expect(fromRow({ ...row, adj: null }).adj).toBeUndefined()
+  })
+})

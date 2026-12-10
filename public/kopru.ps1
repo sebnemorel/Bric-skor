@@ -111,6 +111,8 @@ function To-Record($r) {
     PairNS = [int]$r.ns; PairEW = [int]$r.ew
     Declarer = 0; Seat = ''; Contract = 'PASS'; Result = ''
   }
+  # Hakem kararı (yapay skor): kontrat yok ve pas değil → Magic Contest'e gönderilmez, orada elle girilir
+  if (-not $r.passed -and $null -eq $r.contract) { return $null }
   if ($r.passed -or $null -eq $r.contract -or $null -eq $r.tricks) { return $rec }
   $c = $r.contract
   $dbl = ''
@@ -163,6 +165,14 @@ while ($true) {
       $key = '{0}-{1}' -f $r.board, $r.ns
       $seen[$key] = $true
       $rec = To-Record $r
+      if ($null -eq $rec) {
+        if (-not $state.ContainsKey($key) -or $state[$key].sig -ne 'HAKEM') {
+          Say ("Masa {0} · Board {1}: HAKEM KARARI (yapay skor). Magic Contest'te bu sonucu elle girin." -f $r.table_no, $r.board) 'Magenta'
+          if ($state.ContainsKey($key)) { $state[$key].sig = 'HAKEM' } else { $state[$key] = @{ id = 0; sig = 'HAKEM' } }
+          $changed++
+        }
+        continue
+      }
       $sig = '{0}|{1}|{2}|{3}|{4}|{5}|{6}' -f $rec.Table, $rec.Round, $rec.PairEW, $rec.Declarer, $rec.Seat, $rec.Contract, $rec.Result
       if (-not $state.ContainsKey($key)) {
         [void](New-Cmd $conn $insertSql @([int]$Section, $rec.Table, $rec.Round, $rec.Board, $rec.PairNS, $rec.PairEW, $rec.Declarer, $rec.Seat, $rec.Contract, $rec.Result, '', '', (Now-Date), (Now-Time), $false, $false)).ExecuteNonQuery()

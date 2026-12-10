@@ -149,6 +149,7 @@ export default function Archive() {
             }}
             onResults={results => setOpen({ ...open, tournament: { ...t, results } })}
             back={() => setEditing(false)}
+            mode={t.movementData?.scoring === 'mp' ? 'mp' : 'imp'}
           />
           {question}
         </>

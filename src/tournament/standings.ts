@@ -12,7 +12,7 @@
 // en yüksek ve en düşük skor ortalamaya katılmaz. Datum 10'a yuvarlanır. Her çift skorunun datumdan
 // farkını standart IMP tablosuyla puana çevirir (D-B için tersi). Sıralama toplam IMP'ye göredir.
 
-import type { BoardResult, Results } from './results'
+import { ARTIFICIAL, isArtificial, type BoardResult, type Results } from './results'
 
 export type ScoringMode = 'imp' | 'mp'
 
@@ -63,23 +63,60 @@ export interface StandingsResult {
   boards: Map<number, ScoredResult[]> // board no → o boardun tüm sonuçları (K-G skoruna göre sıralı)
 }
 
-/** Tek bir boardun sonuçlarını matchpointler. */
+/**
+ * Tek bir boardun sonuçlarını puanlar.
+ * Hakem kararları: yapay skorlar (A+/A/A−) karşılaştırmaya girmez; gerçek sonuçlar kendi aralarında puanlanır
+ * ve Neuberg formülüyle tam top'a ölçeklenir. Bölünmüş skorda D-B kendi skoruyla, diğer D-B'ler de onunla
+ * karşılaştırılır. Ceza en son düşülür (yüzde puanlamada top'un yüzdesi, IMP'de IMP).
+ */
 export function scoreBoard(results: BoardResult[]): ScoredResult[] {
-  const top = 2 * (results.length - 1)
-  const datum = datumOf(results.map(r => r.nsScore))
+  const N = results.length
+  const top = 2 * (N - 1)
+  const real = results.filter(r => !isArtificial(r))
+  const n = real.length
+  const ewVal = (r: BoardResult) => r.adj?.ewScore ?? r.nsScore
+  const round2 = (x: number) => Math.round(x * 100) / 100
+  const datum = n > 0 ? datumOf(real.map(r => r.nsScore)) : 0
   return results
     .map(r => {
-      let mp = 0
-      for (const other of results) {
-        if (other === r) continue
-        if (r.nsScore > other.nsScore) mp += 2
-        else if (r.nsScore === other.nsScore) mp += 1
+      let nsMP: number
+      let ewMP: number
+      let nsIMP: number
+      let ewIMP: number
+      const a = r.adj
+      if (isArtificial(r)) {
+        const ns = ARTIFICIAL[a!.ns!]
+        const ew = ARTIFICIAL[a!.ew!]
+        nsMP = round2((ns.pct / 100) * top)
+        ewMP = round2((ew.pct / 100) * top)
+        nsIMP = N > 1 ? ns.imp : 0
+        ewIMP = N > 1 ? ew.imp : 0
+      } else {
+        let ns = 0
+        let ewAsNs = 0 // D-B'nin skoru K-G gözüyle diğer D-B skorlarıyla karşılaştırılır
+        for (const other of real) {
+          if (other === r) continue
+          if (r.nsScore > other.nsScore) ns += 2
+          else if (r.nsScore === other.nsScore) ns += 1
+          if (ewVal(r) > ewVal(other)) ewAsNs += 2
+          else if (ewVal(r) === ewVal(other)) ewAsNs += 1
+        }
+        const realTop = 2 * (n - 1)
+        nsMP = n === N ? ns : round2(((ns + 1) * N) / n - 1)
+        ewMP = n === N ? realTop - ewAsNs : round2(((realTop - ewAsNs + 1) * N) / n - 1)
+        // tek masada oynanmış board puanlanmaz (IMP de 0)
+        nsIMP = N > 1 ? toImps(r.nsScore - datum) : 0
+        ewIMP = N > 1 ? -toImps(ewVal(r) - datum) || 0 : 0
       }
-      // tek masada oynanmış board puanlanmaz (IMP de 0)
-      const nsIMP = results.length > 1 ? toImps(r.nsScore - datum) : 0
-      return { ...r, nsMP: mp, ewMP: top - mp, top, nsIMP, ewIMP: -nsIMP || 0, datum }
+      if (top > 0) {
+        if (a?.nsPen) nsMP = round2(nsMP - (a.nsPen / 100) * top)
+        if (a?.ewPen) ewMP = round2(ewMP - (a.ewPen / 100) * top)
+      }
+      if (a?.nsPenImp) nsIMP -= a.nsPenImp
+      if (a?.ewPenImp) ewIMP -= a.ewPenImp
+      return { ...r, nsMP, ewMP, top, nsIMP, ewIMP, datum }
     })
-    .sort((a, b) => b.nsScore - a.nsScore || a.ns - b.ns)
+    .sort((x, y) => Number(isArtificial(x)) - Number(isArtificial(y)) || y.nsScore - x.nsScore || x.ns - y.ns)
 }
 
 /** Sıralamayı yüzdeye (MP) ya da toplam IMP'ye göre dizer, eşitlere aynı sırayı "2=" şeklinde verir. */
@@ -94,6 +131,7 @@ function rank(list: Omit<Standing, 'place'>[], mode: ScoringMode): Standing[] {
 }
 
 const percentOf = (mp: number, top: number) => (top === 0 ? 0 : Math.round((mp / top) * 10000) / 100)
+const sum2 = (x: number) => Math.round(x * 100) / 100
 
 export function computeStandings(results: Results, nsPairs: number[], ewPairs: number[], mode: ScoringMode = 'mp'): StandingsResult {
   // 1) Sonuçları boardlara ayır
@@ -126,7 +164,7 @@ export function computeStandings(results: Results, nsPairs: number[], ewPairs: n
           count++
         }
       }
-      return { pair, mp, top, imps, boards: count, percent: percentOf(mp, top) }
+      return { pair, mp: sum2(mp), top, imps, boards: count, percent: percentOf(mp, top) }
     })
 
   return {
@@ -169,7 +207,7 @@ export function combinedStandings(results: Results, pairs: number[], mode: Scori
         count++
       }
     }
-    return { pair, mp, top, imps, boards: count, percent: percentOf(mp, top) }
+    return { pair, mp: sum2(mp), top, imps, boards: count, percent: percentOf(mp, top) }
   })
   return { ns: rank(list, mode), ew: [], boards: base.boards }
 }

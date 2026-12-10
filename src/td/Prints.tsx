@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import ScoringToggle from '../components/ScoringToggle'
 import { isHowell, movementOf, pairNumbers, type Movement } from '../tournament/movement'
 import { CATEGORIES, nameSide, pairCategories, pairLabel, pairNames, type PairNames, type Side } from '../tournament/pairs'
-import type { Results } from '../tournament/results'
+import { isArtificial, type Results } from '../tournament/results'
 import {
   combinedStandings,
   computeStandings,
@@ -162,8 +162,8 @@ function Traveler({ board, list, mode }: { board: number; list: ScoredResult[]; 
                 <td className={`${td} font-semibold whitespace-nowrap`}>{contractText(r)}</td>
                 <td className={td}>{r.declarer && !r.passed ? SEAT_TR[r.declarer] : ''}</td>
                 <td className={td}>{tricksText(r)}</td>
-                <td className={`${td} text-right tabular-nums`}>{r.nsScore > 0 ? r.nsScore : ''}</td>
-                <td className={`${td} text-right tabular-nums`}>{r.nsScore < 0 ? -r.nsScore : ''}</td>
+                <td className={`${td} text-right tabular-nums`}>{!isArtificial(r) && r.nsScore > 0 ? r.nsScore : ''}</td>
+                <td className={`${td} text-right tabular-nums`}>{!isArtificial(r) && r.nsScore < 0 ? -r.nsScore : ''}</td>
                 <td className={`${td} text-right font-semibold tabular-nums`}>{r.top === 0 ? '–' : mode === 'imp' ? signedImps(r.nsIMP) : r.nsMP}</td>
                 <td className={`${td} text-right font-semibold tabular-nums`}>{r.top === 0 ? '–' : mode === 'imp' ? signedImps(r.ewIMP) : r.ewMP}</td>
               </tr>

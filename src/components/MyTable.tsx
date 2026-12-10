@@ -10,7 +10,7 @@ const waitingText = (p?: PairInfo) => {
   return nos.length ? `Lisans ${nos.join(', ')} · isim bekleniyor` : ''
 }
 import { currentRound, roundDone, seat, transition } from '../tournament/myTable'
-import { formatResult, resultKey, tableProgress } from '../tournament/results'
+import { formatResult, isArtificial, resultKey, tableProgress } from '../tournament/results'
 import type { Tournament } from '../tournament/storage'
 import { ablative, dative } from '../tr'
 import { BoardMeta } from './BoardHeader'
@@ -242,7 +242,7 @@ export function MyTableView({ tournament, m, table, openBoard, openStandings, on
                   {r ? (
                     <div className="text-right">
                       <div className="font-medium">{formatResult(r)}</div>
-                      <div className="text-sm text-slate-500">K-G {signed(r.nsScore)}</div>
+                      {!isArtificial(r) && <div className="text-sm text-slate-500">K-G {signed(r.nsScore)}</div>}
                     </div>
                   ) : (
                     <span className="rounded-full bg-emerald-700 px-4 py-1.5 text-sm font-semibold text-white">Gir</span>

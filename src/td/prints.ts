@@ -2,7 +2,7 @@
 import { boardInfo, type Seat } from '../scoring/score'
 import { isHowell, type Movement, type TableAssignment } from '../tournament/movement'
 import type { BoardResult, Results } from '../tournament/results'
-import { resultKey } from '../tournament/results'
+import { isArtificial, resultKey } from '../tournament/results'
 import type { ScoredResult, ScoringMode } from '../tournament/standings'
 
 export const SEAT_TR: Record<Seat, string> = { N: 'K', E: 'D', S: 'G', W: 'B' }
@@ -11,6 +11,7 @@ const VUL_TR = { None: 'Kimse', NS: 'K-G', EW: 'D-B', All: 'Herkes' } as const
 
 /** "4♠X" */
 export function contractText(r: BoardResult): string {
+  if (isArtificial(r)) return `Yapay ${r.adj?.ns}/${r.adj?.ew}`
   if (r.passed || !r.contract) return 'Pas'
   return `${r.contract.level}${STRAIN[r.contract.strain]}${r.contract.doubling}`
 }
@@ -103,7 +104,7 @@ export function pairCard(
       let points: string | undefined
       let score: number | undefined
       if (r) {
-        score = mySide === 'NS' ? r.nsScore : -r.nsScore
+        if (!isArtificial(r)) score = mySide === 'NS' ? r.nsScore : -(r.adj?.ewScore ?? r.nsScore)
         if (r.top === 0) points = '–'
         else if (mode === 'imp') {
           const imp = mySide === 'NS' ? r.nsIMP : r.ewIMP

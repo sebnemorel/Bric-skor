@@ -26,6 +26,67 @@ export interface BoardResult {
   vul?: boolean
   /** Rakip onayladı: artık sadece hakem/yönetici değiştirebilir. */
   confirmed?: boolean
+  /** Hakem kararı: yapay skor, bölünmüş skor, ceza. */
+  adj?: Adjustment
+}
+
+/** Yapay skor: ortalama artı (%60), ortalama (%50), ortalama eksi (%40). IMP'de +3 / 0 / −3. */
+export type Artificial = 'A+' | 'A' | 'A-'
+export const ARTIFICIAL: Record<Artificial, { label: string; pct: number; imp: number }> = {
+  'A+': { label: 'Ortalama artı (%60)', pct: 60, imp: 3 },
+  A: { label: 'Ortalama (%50)', pct: 50, imp: 0 },
+  'A-': { label: 'Ortalama eksi (%40)', pct: 40, imp: -3 },
+}
+
+export interface Adjustment {
+  /** Yapay skor (board oynanamadı / normal sonuç alınamadı). İkisi birlikte verilir. */
+  ns?: Artificial
+  ew?: Artificial
+  /** Bölünmüş skor: D-B bu K-G skoru yerine bununla puanlanır (K-G açısından). */
+  ewScore?: number
+  /** Ceza: yüzde puanlamada board top'unun yüzdesi olarak düşülür. */
+  nsPen?: number
+  ewPen?: number
+  /** Ceza: IMP puanlamada düşülen IMP. */
+  nsPenImp?: number
+  ewPenImp?: number
+}
+
+export const isArtificial = (r: BoardResult) => Boolean(r.adj?.ns && r.adj?.ew)
+
+/** Boş alanları atar; hiçbir karar yoksa undefined. */
+export function cleanAdjustment(a: Adjustment | undefined): Adjustment | undefined {
+  if (!a) return undefined
+  const out: Adjustment = {}
+  if (a.ns && a.ew) {
+    out.ns = a.ns
+    out.ew = a.ew
+  }
+  if (typeof a.ewScore === 'number' && Number.isFinite(a.ewScore)) out.ewScore = a.ewScore
+  for (const k of ['nsPen', 'ewPen', 'nsPenImp', 'ewPenImp'] as const) {
+    const v = a[k]
+    if (typeof v === 'number' && Number.isFinite(v) && v > 0) out[k] = v
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
+/** Hakem kararıyla yapay skor: kontrat yok, K-G skoru 0. */
+export function makeArtificial(a: TableAssignment, round: number, board: number, adj: Adjustment, now = Date.now()): BoardResult {
+  if (a.ew === null) throw new Error('Bu masada karşı çift yok')
+  return { board, round, table: a.table, ns: a.ns, ew: a.ew, enteredAt: now, passed: false, nsScore: 0, confirmed: true, adj }
+}
+
+/** Kararın kısa yazımı: "Yapay A+/A-", "bölünmüş", "ceza K-G %25" */
+export function formatAdjustment(r: BoardResult): string {
+  const a = r.adj
+  if (!a) return ''
+  const parts: string[] = []
+  if (a.ewScore !== undefined) parts.push(`bölünmüş: D-B ${a.ewScore > 0 ? '+' : ''}${a.ewScore}`)
+  if (a.nsPen) parts.push(`ceza K-G %${a.nsPen}`)
+  if (a.ewPen) parts.push(`ceza D-B %${a.ewPen}`)
+  if (a.nsPenImp) parts.push(`ceza K-G ${a.nsPenImp} IMP`)
+  if (a.ewPenImp) parts.push(`ceza D-B ${a.ewPenImp} IMP`)
+  return parts.join(' · ')
 }
 
 export type Results = Record<string, BoardResult>
@@ -102,6 +163,7 @@ export function boardSlots(m: { rounds: TableAssignment[][] }, board: number) {
 
 /** "4♠X Güney +1" gibi kısa yazım. */
 export function formatResult(r: BoardResult): string {
+  if (isArtificial(r)) return `Yapay ${r.adj?.ns}/${r.adj?.ew}`
   if (r.passed || !r.contract || !r.declarer || r.tricks === undefined) return 'Pas'
   const diff = r.tricks - (r.contract.level + 6)
   const res = diff === 0 ? '=' : diff > 0 ? `+${diff}` : `${diff}`

@@ -87,7 +87,7 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
       Mitchell, Skip Mitchell, Relay Mitchell (yeni), Howell, sabit masa; az tur = kısaltılmış
 - [ ] Appendix Mitchell (MC: Skip Mitchell with a 1.5-/2-table appendix) — MC'den .bws gerekiyor; 3/4 Howell
 - [ ] Takım ve bireysel turnuvalar, puan ligi
-- [ ] Hakem kararları (ortalama+/−, bölünmüş skor, ceza)
+- [x] Hakem kararları: yapay skor (A+/A/A−, Neuberg), bölünmüş skor, ceza (% top ya da IMP) — supabase/15_hakem_karari.sql; köprü yapay skoru MC'ye göndermez
 
 ## Mesut abinin istekleri (9 Aralık 2026)
 - [x] Vize listesi yükleme (Oyuncular sekmesi): Excel SADECE hakem bilgisayarında (sunucuya gitmez); lisans no → isim, kategori, masterpoint puanı
