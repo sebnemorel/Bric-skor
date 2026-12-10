@@ -63,3 +63,16 @@ describe('turnuva kodu', () => {
     expect(isValidCode('KX4PO2')).toBe(false) // O harfi kullanılmıyor
   })
 })
+
+describe('masa kodu', () => {
+  it('turnuva kodu + masa numarası', async () => {
+    const { parseJoinCode, tableCode } = await import('./sync')
+    expect(tableCode('KX4P92', 3)).toBe('KX4P92-3')
+    expect(parseJoinCode('kx4p92-3')).toEqual({ code: 'KX4P92', table: 3 })
+    expect(parseJoinCode('KX4P9212')).toEqual({ code: 'KX4P92', table: 12 })
+    expect(parseJoinCode('KX4P92')).toEqual({ code: 'KX4P92', table: null })
+    expect(parseJoinCode('KX4P92-0')).toBeNull()
+    expect(parseJoinCode('KX4P')).toBeNull()
+    expect(parseJoinCode('KX4P92-ab')).toBeNull()
+  })
+})

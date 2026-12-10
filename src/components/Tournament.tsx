@@ -8,7 +8,7 @@ import {
   newAdminSecret,
   verifyAdminPin,
 } from '../cloud/api'
-import { isValidCode, normalizeCode } from '../cloud/sync'
+import { isValidCode, normalizeCode, parseJoinCode } from '../cloud/sync'
 import { sameBye, useBye } from '../cloud/useBye'
 import { useCloudSync, type SyncStatus } from '../cloud/useCloudSync'
 import { availableKinds, createMovement, isHowell, MAX_PAIRS, MAX_STATIONARY_BOARDS, MIN_PAIRS, type Movement, type MovementKind, movementOf } from '../tournament/movement'
@@ -279,30 +279,39 @@ function Setup({ onCreate }: { onCreate: (t: NewTournament, shared: boolean, pin
 
 // ---------------- Kodla katılma ----------------
 
-function Join({ initialCode, onJoin }: { initialCode: string; onJoin: (code: string) => Promise<void> }) {
-  const [code, setCode] = useState(normalizeCode(initialCode))
+function Join({ initialCode, onJoin }: { initialCode: string; onJoin: (code: string, table: number | null) => Promise<void> }) {
+  const [text, setText] = useState(normalizeCode(initialCode))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const parsed = parseJoinCode(text)
 
   return (
     <div className="space-y-4">
       <Card className="space-y-3">
         <label className="block">
-          <span className="text-sm font-medium text-slate-500">Turnuva kodu</span>
+          <span className="text-sm font-medium text-slate-500">Masa kodu</span>
           <input
-            className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-3 text-center font-mono text-3xl font-bold uppercase tracking-[0.3em]"
-            value={code}
+            className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-3 text-center font-mono text-3xl font-bold uppercase tracking-[0.2em]"
+            value={text}
             onChange={e => {
-              setCode(normalizeCode(e.target.value))
+              setText(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 9))
               setError(null)
             }}
-            placeholder="KX4P92"
+            placeholder="KX4P92-3"
             autoCapitalize="characters"
             autoComplete="off"
             inputMode="text"
           />
         </label>
-        <p className="text-sm text-slate-500">Kodu turnuvayı kuran kişiden al. 6 karakterdir.</p>
+        <p className="text-sm text-slate-500">
+          Hakemin verdiği <b>masa kodunu</b> yaz (ör. KX4P92-3: turnuva kodu ve masa numarası). Telefon o masaya bağlanır.
+          {parsed?.table && (
+            <>
+              {' '}
+              <b className="text-emerald-800">→ Masa {parsed.table}</b>
+            </>
+          )}
+        </p>
       </Card>
 
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -310,27 +319,30 @@ function Join({ initialCode, onJoin }: { initialCode: string; onJoin: (code: str
       <button
         type="button"
         className="h-14 w-full rounded-2xl bg-emerald-700 text-lg font-semibold text-white disabled:opacity-40"
-        disabled={!isValidCode(code) || busy}
+        disabled={!parsed || busy}
         onClick={async () => {
+          if (!parsed) return
           setBusy(true)
           setError(null)
           try {
-            await onJoin(code)
+            await onJoin(parsed.code, parsed.table)
           } catch (e) {
             setError((e as Error).message)
             setBusy(false)
           }
         }}
       >
-        {busy ? 'Katılınıyor…' : 'Katıl'}
+        {busy ? 'Katılınıyor…' : parsed?.table ? `Masa ${parsed.table}'e katıl` : 'Katıl'}
       </button>
     </div>
   )
 }
 
+// ---------------- Başlangıç ----------------
+
 function Start({ onCreate, onJoin }: {
   onCreate: (t: NewTournament, shared: boolean, pin: string) => Promise<void>
-  onJoin: (code: string) => Promise<void>
+  onJoin: (code: string, table: number | null) => Promise<void>
 }) {
   const initialCode = new URLSearchParams(window.location.search).get('kod') ?? ''
   const [mode, setMode] = useState<'create' | 'join'>(initialCode ? 'join' : 'create')
@@ -994,10 +1006,12 @@ export default function Tournament() {
           }
           replace(t)
         }}
-        onJoin={async code => {
+        onJoin={async (code, table) => {
           const ct = await joinTournament(code)
           if (!ct) throw new Error('Bu kodla bir turnuva bulunamadı. Kodu kontrol et.')
-          replace(fromCloud(ct), ct.finishedAt ? { kind: 'round' } : { kind: 'pickTable' })
+          const t = fromCloud(ct)
+          if (table !== null && table > movementOf(t).tables) throw new Error(`Bu turnuvada ${movementOf(t).tables} masa var; Masa ${table} yok.`)
+          replace(table !== null ? { ...t, myTable: table } : t, ct.finishedAt || table !== null ? { kind: 'round' } : { kind: 'pickTable' })
         }}
       />
       </>

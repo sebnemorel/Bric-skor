@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { isHowell, movementOf } from '../tournament/movement'
 import { pairLabel, pairNames, nameSide, type PairNames } from '../tournament/pairs'
 import { tableLink, type TdTournament } from './tdStorage'
+import { tableCode } from '../cloud/sync'
 
 export default function TableQRs({ t, names }: { t: TdTournament; names: PairNames }) {
   const m = movementOf(t)
@@ -53,7 +54,8 @@ export default function TableQRs({ t, names }: { t: TdTournament; names: PairNam
               )}
             </div>
             <div className="mt-2 text-[11px] text-slate-400">
-              Telefon kamerasıyla okut · kod <span className="font-mono font-bold text-slate-600">{t.code}</span>
+              Telefon kamerasıyla okut ya da masa kodunu gir:{' '}
+              <span className="font-mono text-sm font-bold text-slate-700">{tableCode(t.code, a.table)}</span>
             </div>
           </article>
         )

@@ -91,6 +91,7 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 
 ## Mesut abinin istekleri (9 Aralık 2026)
 - [x] Vize listesi yükleme (Oyuncular sekmesi): Excel SADECE hakem bilgisayarında (sunucuya gitmez); lisans no → isim, kategori, masterpoint puanı
+- [x] Masa kodları (turnuva kodu + masa no, ör. ABCDEF-3): QR basılamazsa oyuncu kodu girer, telefon o masaya bağlanır
 - [x] Masa telefonu kilidi: hakem olmayan telefon sadece bağlı olduğu masanın skorunu girer (masa değiştirme / tüm masalar hakem şifresiyle; QR okutmak masayı seçer)
   - [ ] İleride sunucu tarafı kontrol (masa başına anahtar) — şimdilik telefon tarafında
 - [x] Masalarda oyuncuların kendi lisans numarasını girmesi: telefon numarayı gönderir, isimleri hakem bilgisayarı vize listesinden yazar

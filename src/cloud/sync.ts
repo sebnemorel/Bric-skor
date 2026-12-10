@@ -104,6 +104,22 @@ export function isValidCode(code: string): boolean {
   return /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(code)
 }
 
+/**
+ * Masa kodu: turnuva kodu + masa numarası ("ABCDEF-3" ya da "ABCDEF3"). İlk 6 karakter turnuva kodu,
+ * kalan rakamlar masa numarası. Sadece turnuva kodu da geçerlidir (masa sonra seçilir).
+ */
+export function parseJoinCode(input: string): { code: string; table: number | null } | null {
+  const clean = input.toUpperCase().replace(/[^A-Z0-9]/g, '')
+  const code = clean.slice(0, 6)
+  const rest = clean.slice(6)
+  if (!isValidCode(code)) return null
+  if (rest === '') return { code, table: null }
+  if (!/^[0-9]{1,2}$/.test(rest) || Number(rest) < 1) return null
+  return { code, table: Number(rest) }
+}
+
+export const tableCode = (code: string, table: number) => `${code}-${table}`
+
 // ---------------- Çift isimleri ----------------
 
 /** Veritabanındaki `pairs` tablosunun bir satırı. */
