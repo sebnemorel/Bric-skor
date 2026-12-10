@@ -17,6 +17,7 @@ import type { ByeInfo } from '../tournament/movement'
 import { useTdLive } from './useTdLive'
 import { buildLookup, loadVize, namesFromLicenses } from './vize'
 import { resultLink } from '../cloud/resultLink'
+import PairNamesCard from './PairNamesCard'
 
 const MINUTES_PER_BOARD = 7.5
 
@@ -261,10 +262,12 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
             <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
               {waiting} çiftte masadan girilen lisans numarası için isim bekleniyor.{' '}
               {vizeLoaded
-                ? 'Numara vize listesinde yoksa ismi çift düzeltme ekranından elle yazın.'
+                ? 'Numara vize listesinde yoksa ismi aşağıdaki "Çiftler ve isimler" bölümünden elle yazın.'
                 : 'Bu bilgisayarda vize listesi yok: Oyuncular sekmesinden yükleyin.'}
             </p>
           )}
+
+          {!finished && <PairNamesCard tid={td.id} m={m} names={names} players={players} />}
 
           {hasBye(td) && !finished && <ByeCard td={td} names={names} currentRound={timer?.round ?? null} onBye={onBye} />}
 
