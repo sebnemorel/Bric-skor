@@ -25,7 +25,8 @@ export function TablePicker({ tournament, m, onPick, onAll }: {
   tournament: Tournament
   m: Movement
   onPick: (table: number) => void
-  onAll: () => void
+  /** verilmezse "Tüm masaları gör" çıkmaz (masa telefonu) */
+  onAll?: () => void
 }) {
   return (
     <div className="space-y-4">
@@ -51,16 +52,25 @@ export function TablePicker({ tournament, m, onPick, onAll }: {
         ))}
       </div>
 
-      <button type="button" onClick={onAll} className="h-12 w-full rounded-2xl bg-white text-sm font-medium text-slate-600 shadow-sm">
-        Tüm masaları gör (hakem / yönetici)
-      </button>
+      {onAll ? (
+        <button type="button" onClick={onAll} className="h-12 w-full rounded-2xl bg-white text-sm font-medium text-slate-600 shadow-sm">
+          Tüm masaları gör (hakem / yönetici)
+        </button>
+      ) : (
+        <p className="px-1 text-center text-xs text-slate-500">
+          Masayı seçtikten sonra bu telefon o masaya bağlanır; başka masanın skoruna girilemez. Masa QR'ını okutmak da masayı seçer.
+        </p>
+      )}
     </div>
   )
 }
 
 // ---------------- Masam ekranı ----------------
 
-export function MyTableView({ tournament, m, table, openBoard, openStandings, onChangeTable, onShowAll, onEditPair, onLeave, codeBox }: {
+export function MyTableView({ tournament, m, table, openBoard, openStandings, onChangeTable, onShowAll, onEditPair, onLeave, codeBox, locked, adminClaim }: {
+  /** masa telefonu: başka masaya geçemez, tüm masaları göremez (hakem şifresiyle açılır) */
+  locked?: boolean
+  adminClaim?: React.ReactNode
   tournament: Tournament
   m: Movement
   table: number
@@ -250,14 +260,24 @@ export function MyTableView({ tournament, m, table, openBoard, openStandings, on
         </button>
       )}
 
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={onChangeTable} className="h-11 rounded-2xl bg-white text-sm font-medium text-slate-600 shadow-sm">
-          Masayı değiştir
-        </button>
-        <button type="button" onClick={onShowAll} className="h-11 rounded-2xl bg-white text-sm font-medium text-slate-600 shadow-sm">
-          Tüm masalar
-        </button>
-      </div>
+      {locked ? (
+        <div className="space-y-2">
+          <p className="px-1 text-center text-xs text-slate-500">
+            🔒 Bu telefon <b>Masa {table}</b>'e bağlı; başka masanın skoruna girilemez. Yanlış masadaysanız oturduğunuz masanın QR'ını
+            okutun ya da hakeme başvurun.
+          </p>
+          {adminClaim}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={onChangeTable} className="h-11 rounded-2xl bg-white text-sm font-medium text-slate-600 shadow-sm">
+            Masayı değiştir
+          </button>
+          <button type="button" onClick={onShowAll} className="h-11 rounded-2xl bg-white text-sm font-medium text-slate-600 shadow-sm">
+            Tüm masalar
+          </button>
+        </div>
+      )}
 
       <button
         type="button"

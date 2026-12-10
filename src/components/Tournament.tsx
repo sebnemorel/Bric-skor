@@ -1063,8 +1063,20 @@ export default function Tournament() {
     )
   }
 
-  if (view.kind === 'pickTable') {
-    return <TablePicker tournament={tournament} m={m} onPick={t => setMyTable(t)} onAll={() => setMyTable(undefined)} />
+  // Masa telefonu: bulut turnuvasında hakem/yönetici olmayan telefon sadece kendi masasının skorunu girer
+  const tableLocked = Boolean(tournament.cloud && !tournament.cloud.adminSecret && !tournament.finished)
+  const claimAdmin = (pin: string) =>
+    setTournament(prev => {
+      if (!prev?.cloud) return prev
+      const next = { ...prev, cloud: { ...prev.cloud, adminSecret: pin } }
+      saveTournament(next)
+      return next
+    })
+
+  // bağlı telefon masa değiştiremez (hakem şifresi girilince açılır): masa seçimi sadece ilk seferde
+  const mustPick = tableLocked && !tournament.myTable && (view.kind === 'round' || view.kind === 'table' || view.kind === 'pickTable')
+  if (mustPick || (view.kind === 'pickTable' && !tableLocked)) {
+    return <TablePicker tournament={tournament} m={m} onPick={t => setMyTable(t)} onAll={tableLocked ? undefined : () => setMyTable(undefined)} />
   }
 
   if (view.kind === 'table') {
@@ -1124,6 +1136,8 @@ export default function Tournament() {
         onShowAll={() => setMyTable(undefined)}
         onEditPair={(side, number) => setView({ kind: 'editPair', side, number, from: 'round' })}
         onLeave={() => replace(null)}
+        locked={tableLocked}
+        adminClaim={tournament.cloud && <AdminClaim code={tournament.cloud.code} onClaim={claimAdmin} />}
         codeBox={
           tournament.cloud && (
             <Card className="pt-1">
