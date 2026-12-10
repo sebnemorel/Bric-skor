@@ -6,7 +6,7 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 
 ## İyileştirmeler (ana plan bitince)
 
-- [ ] **Herkese açık sonuç sayfası**: uygulama kurmadan linkle açılan, sadece okunan sıralama
+- [x] **Herkese açık sonuç sayfası**: /?sonuc=<id> linki arşivde o turnuvayı açar (hakem panelinde "🔗 Sonuç linki", arşivde "Sonuç linkini paylaş")
 - [ ] **Oyuncu arama ve oyuncu sayfası**: bir oyuncunun tüm turnuvalardaki sonuçları
 
 - [ ] **Tarayıcılarda yükleme kısmına detaylı bakılacak**
@@ -97,6 +97,6 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [x] Masalarda oyuncuların kendi lisans numarasını girmesi: telefon numarayı gönderir, isimleri hakem bilgisayarı vize listesinden yazar
 - [ ] Masterpoint toplamına göre oturma düzeni (dengeli dağıtım mı seri başı mı — sorulacak)
 - [x] Sonuç listesi: tek tıkla tarihli Excel (sıralama + board sonuçları), MC gibi metin (.txt) ve tarihli adla PDF (Çıktılar)
-- [ ] Paylaşılabilir sonuç linki (WhatsApp), arşivde arama
+- [x] Paylaşılabilir sonuç linki (WhatsApp), arşivde arama (ad/tarih, Türkçe harf duyarsız)
 - [ ] Ocak'tan itibaren otelde Perşembe simultane (MC + köprü) — 10 Aralık denemesi
 - [ ] Üniversitede yeşil masterpointli kulüp turnuvası (Gültekin hocayla konuşulacak)

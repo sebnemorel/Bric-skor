@@ -16,6 +16,7 @@ import { sameBye, useBye } from '../cloud/useBye'
 import type { ByeInfo } from '../tournament/movement'
 import { useTdLive } from './useTdLive'
 import { buildLookup, loadVize, namesFromLicenses } from './vize'
+import { resultLink } from '../cloud/resultLink'
 
 const MINUTES_PER_BOARD = 7.5
 
@@ -158,6 +159,7 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
   const [editBoard, setEditBoard] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
   const [mode, setMode] = useState<ScoringMode>(td.movementData?.scoring === 'mp' ? 'mp' : 'imp') // varsayılan: IMP
   const finished = Boolean(td.finished)
 
@@ -214,6 +216,19 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
               <span className={`h-2.5 w-2.5 rounded-full ${live ? 'bg-emerald-500' : 'bg-amber-400'}`} />
               {live ? 'Canlı' : 'Bağlanıyor…'}
             </span>
+            <button
+              type="button"
+              title={resultLink(td.id)}
+              onClick={() => {
+                void navigator.clipboard?.writeText(`${td.name} sonuçları: ${resultLink(td.id)}`).then(() => {
+                  setCopied(true)
+                  setTimeout(() => setCopied(false), 2500)
+                })
+              }}
+              className="h-11 rounded-xl border border-emerald-700 px-4 font-semibold text-emerald-800"
+            >
+              {copied ? '✓ Kopyalandı' : '🔗 Sonuç linki'}
+            </button>
             {finished ? (
               <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium">🏁 Bitirildi · skorlar kilitli</span>
             ) : (

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { cloudEnabled } from './cloud/api'
 import Archive from './components/Archive'
+import { readResultLink } from './cloud/resultLink'
 import Calculator from './components/Calculator'
 import Tournament from './components/Tournament'
 import InstallBanner from './install/InstallBanner'
@@ -29,7 +30,8 @@ export default function App() {
 }
 
 function PhoneApp() {
-  const [tab, setTab] = useState<Tab>('tournament')
+  const [resultId] = useState(() => (cloudEnabled ? readResultLink() : null))
+  const [tab, setTab] = useState<Tab>(resultId ? 'archive' : 'tournament')
   const [showQR, setShowQR] = useState(false)
 
   if (showQR) {
@@ -64,7 +66,7 @@ function PhoneApp() {
         ))}
       </nav>
 
-      {tab === 'tournament' ? <Tournament /> : tab === 'archive' ? <Archive /> : <Calculator />}
+      {tab === 'tournament' ? <Tournament /> : tab === 'archive' ? <Archive initialId={resultId} /> : <Calculator />}
 
       <div className="mt-8 pb-4 text-center text-xs text-slate-400">
         <button type="button" onClick={() => setShowQR(true)} className="mb-2 font-medium text-emerald-800">

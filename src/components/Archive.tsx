@@ -8,6 +8,7 @@ import MasterEditor from './MasterEditor'
 import SecurityQuestion from './SecurityQuestion'
 import Standings from './Standings'
 import { Card } from './ui'
+import { matchesSearch, resultLink, shareLink } from '../cloud/resultLink'
 
 const KIND_LABEL = { stationary: 'Sabit masalar', howell: 'Howell', mitchell: 'Mitchell', custom: 'Magic Contest' } as const
 
@@ -76,11 +77,14 @@ function MasterLogin({ onLogin }: { onLogin: (password: string) => void }) {
   )
 }
 
-export default function Archive() {
+export default function Archive({ initialId = null }: { initialId?: string | null }) {
   const [list, setList] = useState<ArchiveEntry[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<{ entry: ArchiveEntry; tournament: Tournament } | null>(null)
   const [loadingId, setLoadingId] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [shareMsg, setShareMsg] = useState<string | null>(null)
+  const [autoOpen, setAutoOpen] = useState(initialId)
   // Parola sadece bu oturum boyunca bellekte tutulur; sayfa kapanınca unutulur.
   const [master, setMaster] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
@@ -114,6 +118,44 @@ export default function Archive() {
       cancelled = true
     }
   }, [reload])
+
+  const openEntry = async (e: ArchiveEntry) => {
+    setLoadingId(e.id)
+    setError(null)
+    setShareMsg(null)
+    try {
+      const [results, names] = await Promise.all([fetchResults(e.id), fetchPairs(e.id)])
+      setOpen({
+        entry: e,
+        tournament: {
+          name: e.name,
+          date: e.date,
+          pairCount: e.pairCount,
+          boardsPerRound: e.boardsPerRound,
+          movement: e.movement ?? undefined,
+          movementData: e.movementData ?? undefined,
+          createdAt: Date.parse(e.createdAt),
+          results,
+          names,
+          finished: Boolean(e.finishedAt),
+        },
+      })
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setLoadingId(null)
+    }
+  }
+
+  // Sonuç linkiyle gelindiyse o turnuvayı doğrudan aç
+  useEffect(() => {
+    if (!autoOpen || !list) return
+    const e = list.find(x => x.id === autoOpen)
+    setAutoOpen(null)
+    if (e) void openEntry(e)
+    else setError('Linkteki turnuva bulunamadı (silinmiş olabilir).')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoOpen, list])
 
   const remove = async (e: ArchiveEntry) => {
     if (!master) return
@@ -170,6 +212,17 @@ export default function Archive() {
               {open.entry.finishedAt ? '🏁' : '🟢'} {t.date} · {t.pairCount} çift · {kindLabel(open.entry)} ·{' '}
               {open.entry.finishedAt ? 'Skorlar kilitli' : 'Devam ediyor (anlık görüntü)'}
             </Card>
+            <button
+              type="button"
+              onClick={async () => {
+                const r = await shareLink(t.name, resultLink(open.entry.id))
+                setShareMsg(r === 'copied' ? '✓ Link kopyalandı: WhatsApp\'a yapıştırabilirsin.' : r === 'failed' ? resultLink(open.entry.id) : null)
+              }}
+              className="h-12 w-full rounded-2xl border border-emerald-700 bg-white font-semibold text-emerald-800"
+            >
+              🔗 Sonuç linkini paylaş
+            </button>
+            {shareMsg && <p className="break-all rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">{shareMsg}</p>}
             {master && (
               <button
                 type="button"
@@ -202,39 +255,27 @@ export default function Archive() {
         </Card>
       )}
 
+      {list && list.length > 5 && (
+        <input
+          type="search"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder="🔍 Turnuva ara (ad ya da tarih, ör. 12.2026)"
+          className="h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 shadow-sm"
+        />
+      )}
+      {list && list.length > 0 && query && !list.some(e => matchesSearch(e, query)) && (
+        <Card className="text-center text-sm text-slate-500">"{query}" ile eşleşen turnuva yok.</Card>
+      )}
+
       {list && list.length > 0 && (
-        <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
-          {list.map(e => (
+        <section className="overflow-hidden rounded-2xl bg-white shadow-sm empty:hidden">
+          {list.filter(e => matchesSearch(e, query)).map(e => (
             <div key={e.id} className="flex items-center border-t border-slate-100 first:border-t-0">
               <button
                 type="button"
                 disabled={loadingId !== null}
-                onClick={async () => {
-                  setLoadingId(e.id)
-                  setError(null)
-                  try {
-                    const [results, names] = await Promise.all([fetchResults(e.id), fetchPairs(e.id)])
-                    setOpen({
-                      entry: e,
-                      tournament: {
-                        name: e.name,
-                        date: e.date,
-                        pairCount: e.pairCount,
-                        boardsPerRound: e.boardsPerRound,
-                        movement: e.movement ?? undefined,
-                        movementData: e.movementData ?? undefined,
-                        createdAt: Date.parse(e.createdAt),
-                        results,
-                        names,
-                        finished: Boolean(e.finishedAt),
-                      },
-                    })
-                  } catch (err) {
-                    setError((err as Error).message)
-                  } finally {
-                    setLoadingId(null)
-                  }
-                }}
+                onClick={() => void openEntry(e)}
                 className="flex flex-1 items-center justify-between px-4 py-3 text-left active:bg-emerald-50"
               >
                 <div>
