@@ -46,12 +46,30 @@ Write-Host ''
 # ---------------- .bws dosyasını seç ----------------
 if (-not $BwsPath) {
   Add-Type -AssemblyName System.Windows.Forms
+  Add-Type -AssemblyName System.Drawing
   $dlg = New-Object System.Windows.Forms.OpenFileDialog
   $dlg.Filter = 'Bridgemate dosyası (*.bws)|*.bws|Tüm dosyalar (*.*)|*.*'
   $dlg.Title = "Magic Contest'in bu turnuva için oluşturduğu .bws dosyasını seç"
   $inbox = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Magic Contest Inbox'
-  if (Test-Path $inbox) { $dlg.InitialDirectory = $inbox }
-  if ($dlg.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { Say 'Dosya seçilmedi, çıkılıyor.' 'Yellow'; exit 1 }
+  if (Test-Path $inbox) {
+    $dlg.InitialDirectory = $inbox
+    # En yeni .bws dosyası hazır seçili gelsin: çoğu zaman sadece "Aç"a basmak yeter
+    $newest = Get-ChildItem -Path $inbox -Filter '*.bws' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($newest) { $dlg.FileName = $newest.Name }
+  }
+  Say 'Dosya seçme penceresi açıldı (en yeni .bws seçili).' 'Cyan'
+  # Pencere diğer pencerelerin arkasında kalmasın: en üstte duran görünmez bir sahip pencere kullan
+  $owner = New-Object System.Windows.Forms.Form
+  $owner.TopMost = $true
+  $owner.ShowInTaskbar = $false
+  $owner.StartPosition = 'CenterScreen'
+  $owner.Size = New-Object System.Drawing.Size(1, 1)
+  $owner.Opacity = 0
+  $owner.Show()
+  $owner.Activate()
+  $picked = $dlg.ShowDialog($owner)
+  $owner.Close()
+  if ($picked -ne [System.Windows.Forms.DialogResult]::OK) { Say 'Dosya seçilmedi, çıkılıyor.' 'Yellow'; exit 1 }
   $BwsPath = $dlg.FileName
 }
 if (-not (Test-Path $BwsPath)) { Say "Dosya bulunamadı: $BwsPath" 'Red'; exit 1 }
