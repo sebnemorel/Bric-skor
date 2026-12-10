@@ -1,7 +1,7 @@
 // Federasyonun vize listesi (Excel): lisans numarası → ad soyad, kategori, masterpoint puanı.
 // Liste SADECE bu bilgisayarın tarayıcısında saklanır; sunucuya hiç gönderilmez.
 import type { Player } from '../cloud/api'
-import type { PlayerCategory } from '../tournament/pairs'
+import { pairCategoriesFromPlayers, type PairInfo, type PlayerCategory } from '../tournament/pairs'
 
 export interface VizeInfo {
   file: string
@@ -129,4 +129,25 @@ export async function readVizeFile(file: File): Promise<LookupPlayer[]> {
     }
   }
   throw new Error('Dosyada vize listesi bulunamadı ("Masterpoint", "Ad", "Soyad" sütunları olmalı).')
+}
+
+/**
+ * Masadaki telefonlardan sadece lisans numarası girilmiş çiftler için hakem bilgisayarının yazacağı isimler.
+ * İsmi zaten olan oyuncuya dokunulmaz; numara bulunamazsa o oyuncu boş kalır.
+ */
+export function namesFromLicenses(
+  names: Record<string, PairInfo>,
+  find: (no: string) => LookupPlayer | undefined,
+): { key: string; info: PairInfo }[] {
+  const out: { key: string; info: PairInfo }[] = []
+  for (const [key, p] of Object.entries(names)) {
+    const a = p.mp1 && !p.player1.trim() ? find(p.mp1) : undefined
+    const b = p.mp2 && !p.player2.trim() ? find(p.mp2) : undefined
+    if (!a && !b) continue
+    const player1 = a?.name ?? p.player1
+    const player2 = b?.name ?? p.player2
+    const cats = p.categories && p.categories.length > 0 ? p.categories : pairCategoriesFromPlayers(find(p.mp1 ?? '')?.categories, find(p.mp2 ?? '')?.categories)
+    out.push({ key, info: { ...p, player1, player2, categories: cats } })
+  }
+  return out
 }

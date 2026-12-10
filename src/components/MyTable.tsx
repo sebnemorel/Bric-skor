@@ -2,7 +2,13 @@
 
 import { useState } from 'react'
 import { isHowell, type Movement } from '../tournament/movement'
-import { nameSide, pairNames, type Side } from '../tournament/pairs'
+import { nameSide, pairKey, pairNames, type PairInfo, type Side } from '../tournament/pairs'
+
+/** İsim henüz gelmediyse girilen lisans numaraları: "Lisans 70598, 70599 · isim bekleniyor" */
+const waitingText = (p?: PairInfo) => {
+  const nos = [p?.mp1, p?.mp2].filter(Boolean)
+  return nos.length ? `Lisans ${nos.join(', ')} · isim bekleniyor` : ''
+}
 import { currentRound, roundDone, seat, transition } from '../tournament/myTable'
 import { formatResult, resultKey, tableProgress } from '../tournament/results'
 import type { Tournament } from '../tournament/storage'
@@ -185,7 +191,7 @@ export function MyTableView({ tournament, m, table, openBoard, openStandings, on
                     </div>
                     <div className="text-2xl font-bold leading-none">{n}</div>
                   </div>
-                  <div className={`flex-1 ${label ? 'font-medium' : 'text-sm text-slate-400'}`}>{label || 'İsim girilmedi'}</div>
+                  <div className={`flex-1 ${label ? 'font-medium' : 'text-sm text-slate-400'}`}>{label || waitingText(tournament.names?.[pairKey(nameSide(howell, side), n)]) || 'İsim girilmedi'}</div>
                   <button
                     type="button"
                     onClick={() => onEditPair(nameSide(howell, side), n)}
@@ -193,7 +199,7 @@ export function MyTableView({ tournament, m, table, openBoard, openStandings, on
                       label ? 'bg-slate-100 text-slate-600' : 'bg-emerald-700 text-white'
                     }`}
                   >
-                    {label ? 'Düzelt' : 'İsim gir'}
+                    {label ? 'Düzelt' : 'Lisans no / isim gir'}
                   </button>
                 </div>
               )

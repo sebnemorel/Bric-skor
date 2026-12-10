@@ -1,6 +1,6 @@
 // Hakem ekranı · canlı kontrol: tur süresi, masa ilerlemesi, sıralama, skor düzeltme, bitirme.
-import { useState } from 'react'
-import { adminWriteResult, finishTournament } from '../cloud/api'
+import { useEffect, useRef, useState } from 'react'
+import { adminWriteResult, finishTournament, upsertPair, type Player } from '../cloud/api'
 import MasterEditor from '../components/MasterEditor'
 import { isHowell, pairNumbers, type Movement, movementOf } from '../tournament/movement'
 import { nameSide, pairLabel, pairNames, type PairNames, type Side } from '../tournament/pairs'
@@ -15,6 +15,7 @@ import ByeCard from './ByeCard'
 import { sameBye, useBye } from '../cloud/useBye'
 import type { ByeInfo } from '../tournament/movement'
 import { useTdLive } from './useTdLive'
+import { buildLookup, loadVize, namesFromLicenses } from './vize'
 
 const MINUTES_PER_BOARD = 7.5
 
@@ -125,10 +126,30 @@ function StandingList({ title, list, side, howell, names, mode }: {
   )
 }
 
-export default function LiveTab({ td, onFinished, onBye }: { td: TdTournament; onFinished: () => void; onBye: (bye: ByeInfo) => void }) {
+export default function LiveTab({ td, players, onFinished, onBye }: {
+  td: TdTournament
+  players: Player[]
+  onFinished: () => void
+  onBye: (bye: ByeInfo) => void
+}) {
   const m = movementOf(td)
   const howell = isHowell(m)
   const { results, setResults, names, live, error } = useTdLive(td.id)
+
+  // Masadan sadece lisans numarası girildiyse isimleri bu bilgisayarın vize listesinden yaz
+  const filled = useRef(new Set<string>())
+  const vizeLoaded = Boolean(loadVize())
+  const waiting = Object.values(names).filter(p => (p.mp1 && !p.player1.trim()) || (p.mp2 && !p.player2.trim())).length
+  useEffect(() => {
+    if (td.finished) return
+    const find = buildLookup(players, loadVize()?.map ?? null)
+    for (const { key, info } of namesFromLicenses(names, find)) {
+      const sig = `${key}|${info.mp1 ?? ''}|${info.mp2 ?? ''}`
+      if (filled.current.has(sig)) continue
+      filled.current.add(sig)
+      upsertPair(td.id, key, info).catch(() => filled.current.delete(sig))
+    }
+  }, [names, players, td.id, td.finished])
   const { timer, now, setLocal } = useTimer(td.id)
   // başka bir hakem cihazı eksik çifti değiştirdiyse burada da güncelle
   useBye(td.id, b => {
@@ -220,6 +241,14 @@ export default function LiveTab({ td, onFinished, onBye }: { td: TdTournament; o
             )}
           </section>
           {(error || msg) && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error ?? msg}</p>}
+          {waiting > 0 && (
+            <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+              {waiting} çiftte masadan girilen lisans numarası için isim bekleniyor.{' '}
+              {vizeLoaded
+                ? 'Numara vize listesinde yoksa ismi çift düzeltme ekranından elle yazın.'
+                : 'Bu bilgisayarda vize listesi yok: Oyuncular sekmesinden yükleyin.'}
+            </p>
+          )}
 
           {hasBye(td) && !finished && <ByeCard td={td} names={names} currentRound={timer?.round ?? null} onBye={onBye} />}
 

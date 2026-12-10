@@ -30,6 +30,9 @@ export function PairEditor({ howell = false, side, number, names, onSave, back, 
   const current = names?.[key]
   const [player1, setPlayer1] = useState(current?.player1 ?? '')
   const [player2, setPlayer2] = useState(current?.player2 ?? '')
+  const [mp1, setMp1] = useState(current?.mp1 ?? '')
+  const [mp2, setMp2] = useState(current?.mp2 ?? '')
+  const digits = (v: string) => v.replace(/\D/g, '').slice(0, 10)
   const [categories, setCategories] = useState<Category[]>(current?.categories ?? [])
   const toggle = (c: Category) =>
     setCategories(prev => CATEGORIES.filter(x => (x === c ? !prev.includes(c) : prev.includes(x))))
@@ -46,14 +49,34 @@ export function PairEditor({ howell = false, side, number, names, onSave, back, 
       </Card>
 
       <Card className="space-y-3">
-        <label className="block">
-          <span className="text-sm font-medium text-slate-500">1. oyuncu</span>
-          <input className={input} value={player1} onChange={e => setPlayer1(e.target.value)} placeholder="Ad Soyad" autoComplete="off" />
-        </label>
-        <label className="block">
-          <span className="text-sm font-medium text-slate-500">2. oyuncu</span>
-          <input className={input} value={player2} onChange={e => setPlayer2(e.target.value)} placeholder="Ad Soyad" autoComplete="off" />
-        </label>
+        <p className="rounded-lg bg-emerald-50 p-2 text-xs text-emerald-900">
+          Lisans (masterpoint) numaranızı yazmanız yeterli; isim hakem bilgisayarından birkaç saniyede gelir. Numarası olmayan
+          misafir için sadece ismi yazın.
+        </p>
+        {(
+          [
+            ['1. oyuncu', mp1, setMp1, player1, setPlayer1],
+            ['2. oyuncu', mp2, setMp2, player2, setPlayer2],
+          ] as const
+        ).map(([title, mp, setMp, name, setName]) => (
+          <div key={title} className="grid grid-cols-[7.5rem_1fr] gap-2">
+            <label className="block">
+              <span className="text-sm font-medium text-slate-500">Lisans no</span>
+              <input
+                className={input}
+                inputMode="numeric"
+                value={mp}
+                onChange={e => setMp(digits(e.target.value))}
+                placeholder="070598"
+                autoComplete="off"
+              />
+            </label>
+            <label className="block">
+              <span className="text-sm font-medium text-slate-500">{title}</span>
+              <input className={input} value={name} onChange={e => setName(e.target.value)} placeholder={mp ? 'hakemden gelecek' : 'Ad Soyad'} autoComplete="off" />
+            </label>
+          </div>
+        ))}
 
         <div>
           <span className="text-sm font-medium text-slate-500">Kategoriler (birden fazla seçilebilir)</span>
@@ -80,8 +103,10 @@ export function PairEditor({ howell = false, side, number, names, onSave, back, 
         type="button"
         className="h-14 w-full rounded-2xl bg-emerald-700 text-lg font-semibold text-white"
         onClick={() => {
-          // kayıtlı oyuncu numaraları korunur (hakem panelinden seçildiyse)
-          onSave(key, { ...current, player1, player2, categories })
+          // numara değiştiyse ve isim elle değiştirilmediyse eski isim silinir: hakem bilgisayarı yenisini yazar
+          const n1 = mp1 !== (current?.mp1 ?? '') && player1 === (current?.player1 ?? '') ? '' : player1
+          const n2 = mp2 !== (current?.mp2 ?? '') && player2 === (current?.player2 ?? '') ? '' : player2
+          onSave(key, { ...current, player1: n1, player2: n2, categories, mp1: mp1 || undefined, mp2: mp2 || undefined })
           back()
         }}
       >

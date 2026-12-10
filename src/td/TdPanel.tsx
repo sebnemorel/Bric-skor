@@ -8,6 +8,7 @@ import McBridgeCard from './McBridgeCard'
 import McImport from './McImport'
 import SetupTab from './SetupTab'
 import LiveTab from './LiveTab'
+import { loadVize } from './vize'
 import type { ByeInfo } from '../tournament/movement'
 import BigScreen from './BigScreen'
 import Prints from './Prints'
@@ -89,7 +90,13 @@ function QrView({ t }: { t: TdTournament }) {
   )
 }
 
-function Ready({ t, onNew, onFinished, onBye }: { t: TdTournament; onNew: () => void; onFinished: () => void; onBye: (bye: ByeInfo) => void }) {
+function Ready({ t, players, onNew, onFinished, onBye }: {
+  t: TdTournament
+  players: Player[]
+  onNew: () => void
+  onFinished: () => void
+  onBye: (bye: ByeInfo) => void
+}) {
   const [view, setView] = useState<'live' | 'qr' | 'print'>('live')
 
   return (
@@ -142,7 +149,7 @@ function Ready({ t, onNew, onFinished, onBye }: { t: TdTournament; onNew: () => 
       </section>
 
       {t.mc && <McBridgeCard t={t} />}
-      {view === 'live' ? <LiveTab td={t} onFinished={onFinished} onBye={onBye} /> : view === 'qr' ? <QrView t={t} /> : <Prints t={t} />}
+      {view === 'live' ? <LiveTab td={t} players={players} onFinished={onFinished} onBye={onBye} /> : view === 'qr' ? <QrView t={t} /> : <Prints t={t} />}
     </div>
   )
 }
@@ -166,6 +173,7 @@ function TdPanelMain() {
   const [password, setPassword] = useState<string | null>(null)
   const [tab, setTab] = useState<'tournament' | 'players'>('tournament')
   const [players, setPlayers] = useState<Player[]>([])
+  const vizeCount = loadVize()?.info.count ?? 0
   const [td, setTd] = useState<TdTournament | null>(loadTd)
   const [error, setError] = useState<string | null>(null)
   const [source, setSource] = useState<'own' | 'mc'>('own')
@@ -196,7 +204,7 @@ function TdPanelMain() {
             {(
               [
                 ['tournament', 'Turnuva'],
-                ['players', `Oyuncular (${players.length})`],
+                ['players', `Oyuncular (${players.length}${vizeCount ? ` · vize ${vizeCount.toLocaleString('tr-TR')}` : ''})`],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -239,6 +247,7 @@ function TdPanelMain() {
               <PlayersTab players={players} password={password} reload={reload} />
             ) : td ? (
               <Ready
+                players={players}
                 t={td}
                 onNew={() => {
                   saveTd(null)

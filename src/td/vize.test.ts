@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLookup, normNo, parseVize } from './vize'
+import { buildLookup, namesFromLicenses, normNo, parseVize } from './vize'
 
 const rows = [
   ['Masterpoint No', 'Ad', 'Soyad', 'İl Plaka', 'Yaş Kategori', 'Cinsiyet', 'Ustalık Puanı', 'Vize Durumu'],
@@ -30,5 +30,23 @@ describe('vize listesi', () => {
 
   it('başlık yoksa anlaşılır hata', () => {
     expect(() => parseVize([['a', 'b'], [1, 2]])).toThrow(/Başlık/)
+  })
+})
+
+describe('masadan girilen lisans numaraları', () => {
+  it('ismi boş olanları vize listesinden doldurur, kategoriyi oyunculardan çıkarır', () => {
+    const vize = new Map(parseVize(rows).map(p => [normNo(p.mpNo), p]))
+    const find = buildLookup([], vize)
+    const out = namesFromLicenses(
+      {
+        'NS-1': { player1: '', player2: '', mp1: '070598', mp2: '330456' },
+        'EW-2': { player1: 'Ali Veli', player2: 'Ayşe', mp1: '10003' }, // isimler zaten var
+        'EW-3': { player1: '', player2: '', mp1: '999999' }, // bulunamadı
+      },
+      find,
+    )
+    expect(out).toHaveLength(1)
+    expect(out[0].key).toBe('NS-1')
+    expect(out[0].info).toMatchObject({ player1: 'AHMET TAHA TAŞDELEN', player2: 'ŞEBNEM OREL', categories: ['Karışık'] })
   })
 })
