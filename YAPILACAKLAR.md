@@ -90,7 +90,7 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [ ] Hakem kararları (ortalama+/−, bölünmüş skor, ceza)
 
 ## Mesut abinin istekleri (9 Aralık 2026)
-- [ ] Vize listesi yükleme: Excel SADECE hakem bilgisayarında (sunucuya gitmez); lisans no → isim + masterpoint
+- [x] Vize listesi yükleme (Oyuncular sekmesi): Excel SADECE hakem bilgisayarında (sunucuya gitmez); lisans no → isim, kategori, masterpoint puanı
 - [ ] Masalarda oyuncuların kendi lisans numarasını girmesi (Bridgemate gibi)
 - [ ] Masterpoint toplamına göre oturma düzeni (dengeli dağıtım mı seri başı mı — sorulacak)
 - [x] Sonuç listesi: tek tıkla tarihli Excel (sıralama + board sonuçları), MC gibi metin (.txt) ve tarihli adla PDF (Çıktılar)

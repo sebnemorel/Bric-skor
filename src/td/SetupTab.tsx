@@ -13,25 +13,29 @@ import {
   type Side,
 } from '../tournament/pairs'
 import type { TdTournament } from './tdStorage'
+import { buildLookup, loadVize, normNo, type LookupPlayer } from './vize'
 
 interface Slot {
   text: string
 }
 
-function resolve(text: string, byNo: Map<string, Player>): { mp?: string; name: string; player?: Player; unknownNo?: boolean } {
+type Finder = (no: string) => LookupPlayer | undefined
+
+function resolve(text: string, byNo: Finder): { mp?: string; name: string; player?: LookupPlayer; unknownNo?: boolean } {
   const t = text.trim()
   const m = t.match(/^([0-9]{1,10})(?:\s*·.*)?$/)
   if (m) {
-    const player = byNo.get(m[1])
+    const player = byNo(m[1])
     return player ? { mp: m[1], name: player.name, player } : { name: '', unknownNo: true }
   }
   return { name: t.replace(/\s+/g, ' ').slice(0, 60) }
 }
 
-function PlayerInput({ value, onChange, byNo, label }: {
+function PlayerInput({ value, onChange, byNo, label, vizeLoaded }: {
+  vizeLoaded: boolean
   value: Slot
   onChange: (s: Slot) => void
-  byNo: Map<string, Player>
+  byNo: Finder
   label: string
 }) {
   const r = resolve(value.text, byNo)
@@ -49,10 +53,11 @@ function PlayerInput({ value, onChange, byNo, label }: {
         {r.player ? (
           <span className="text-emerald-800">
             ✓ {r.player.name}
+            {r.player.points !== undefined && <span className="text-slate-500"> · {r.player.points.toLocaleString('tr-TR')} MP</span>}
             {r.player.categories.length > 0 && <span className="text-slate-500"> · {r.player.categories.join(', ')}</span>}
           </span>
         ) : r.unknownNo ? (
-          <span className="text-red-700">Bu numara kayıtlı değil</span>
+          <span className="text-red-700">Bu numara kayıtlı değil{vizeLoaded ? '' : ' (vize listesi yüklenmedi)'}</span>
         ) : r.name ? (
           <span className="text-slate-500">Misafir (kayıtsız)</span>
         ) : null}
@@ -88,7 +93,8 @@ export default function SetupTab({ players, onCreated }: { players: Player[]; on
   const totalBoards = clamp(Number(totalBoardsText) || 1, 1, MAX_STATIONARY_BOARDS)
   const boardsPerRound = clamp(Number(bprText) || 1, 1, 8)
 
-  const byNo = new Map(players.map(p => [p.mpNo, p]))
+  const vize = loadVize()
+  const byNo = buildLookup(players, vize?.map ?? null)
   const options = pairValid ? movementOptions(pairCount) : []
   // istenen toplam boarda göre her hareketin tur sayısı (boşsa tam hareket)
   const wanted = totalText === '' ? null : Number(totalText)
@@ -134,9 +140,9 @@ export default function SetupTab({ players, onCreated }: { players: Player[]; on
   const used = new Map<string, number>()
   for (const r of rows) {
     const i = info(r.key)
-    for (const no of [i?.mp1, i?.mp2]) if (no) used.set(no, (used.get(no) ?? 0) + 1)
+    for (const no of [i?.mp1, i?.mp2]) if (no) used.set(normNo(no), (used.get(normNo(no)) ?? 0) + 1)
   }
-  const duplicates = [...used].filter(([, c]) => c > 1).map(([no]) => `${byNo.get(no)?.name ?? no} (${no})`)
+  const duplicates = [...used].filter(([, c]) => c > 1).map(([no]) => `${byNo(no)?.name ?? no} (${no})`)
   const unknown = rows.some(r => {
     const f = pf(r.key)
     return resolve(f.p1.text, byNo).unknownNo || resolve(f.p2.text, byNo).unknownNo
@@ -358,8 +364,8 @@ export default function SetupTab({ players, onCreated }: { players: Player[]; on
               return (
                 <div key={r.key} className="flex items-start gap-3 px-4 py-2">
                   <div className="w-20 shrink-0 pt-2 font-semibold">{pairLabel(howell, r.side, r.n)}</div>
-                  <PlayerInput label={`${pairLabel(howell, r.side, r.n)} 1. oyuncu`} value={f.p1} byNo={byNo} onChange={s => setPf(r.key, { p1: s })} />
-                  <PlayerInput label={`${pairLabel(howell, r.side, r.n)} 2. oyuncu`} value={f.p2} byNo={byNo} onChange={s => setPf(r.key, { p2: s })} />
+                  <PlayerInput vizeLoaded={Boolean(vize)} label={`${pairLabel(howell, r.side, r.n)} 1. oyuncu`} value={f.p1} byNo={byNo} onChange={s => setPf(r.key, { p1: s })} />
+                  <PlayerInput vizeLoaded={Boolean(vize)} label={`${pairLabel(howell, r.side, r.n)} 2. oyuncu`} value={f.p2} byNo={byNo} onChange={s => setPf(r.key, { p2: s })} />
                   <div className="flex w-64 shrink-0 flex-wrap items-center gap-1 pt-1" aria-label={`${pairLabel(howell, r.side, r.n)} kategoriler`}>
                     {CATEGORIES.filter(c => c !== 'Açık').map(c => {
                       const on = cats.includes(c)

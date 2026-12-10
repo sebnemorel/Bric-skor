@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { deletePlayer, importPlayers, upsertPlayer, type Player } from '../cloud/api'
 import { cleanPlayerCategories, isMpNo, PLAYER_CATEGORIES, type PlayerCategory } from '../tournament/pairs'
 import { parsePlayers } from './parsePlayers'
+import VizeCard from './VizeCard'
 
 const EMPTY = { mpNo: '', name: '', categories: [] as PlayerCategory[] }
 
@@ -55,6 +56,7 @@ export default function PlayersTab({ players, password, reload }: {
   return (
     <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
       <div className="space-y-4">
+        <VizeCard />
         <section className="space-y-3 rounded-2xl bg-white p-5 shadow-sm">
           <h2 className="text-lg font-bold">{editing ? 'Oyuncuyu düzelt' : 'Oyuncu ekle'}</h2>
           <label className="block">
