@@ -17,3 +17,27 @@ export function buildBridgeScript(
     .replace('__NAME__', ps(t.name))
     .replace('__SECTION__', String(t.mc?.section ?? 1))
 }
+
+const MARKER = '###KOPRU' + '###'
+
+/**
+ * Çift tıklanarak çalışan Windows dosyası (kopru.cmd): içindeki köprü programını geçici klasöre yazar ve
+ * PowerShell'de çalıştırır. Böylece hakem PowerShell açıp komut yazmak zorunda kalmaz.
+ * İlk satırlar CMD komutudur (BOM'suz, ASCII); "exit /b"den sonrasını CMD hiç okumaz.
+ */
+export function buildBridgeCmd(script: string, tournamentId: string): string {
+  const tag = tournamentId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) || 'kopru'
+  const head = [
+    '@echo off',
+    'chcp 65001 >nul',
+    'title Bric Skor Akdeniz - Magic Contest koprusu',
+    `set "BRIC_KOPRU=%TEMP%\\bric-kopru-${tag}.ps1"`,
+    `powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText('%~f0',[Text.Encoding]::UTF8); $i=$s.IndexOf('###KOPRU'+'###'); [IO.File]::WriteAllText($env:BRIC_KOPRU,$s.Substring($i),(New-Object Text.UTF8Encoding $true))"`,
+    'powershell -NoProfile -ExecutionPolicy Bypass -File "%BRIC_KOPRU%"',
+    'echo.',
+    'echo Kopru durdu. Pencereyi kapatmak icin bir tusa basin.',
+    'pause >nul',
+    'exit /b',
+  ]
+  return [...head, MARKER, script.replace(/^\uFEFF/, '')].join('\n').replace(/\r?\n/g, '\r\n')
+}

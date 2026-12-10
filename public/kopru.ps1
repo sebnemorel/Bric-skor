@@ -49,6 +49,8 @@ if (-not $BwsPath) {
   $dlg = New-Object System.Windows.Forms.OpenFileDialog
   $dlg.Filter = 'Bridgemate dosyası (*.bws)|*.bws|Tüm dosyalar (*.*)|*.*'
   $dlg.Title = "Magic Contest'in bu turnuva için oluşturduğu .bws dosyasını seç"
+  $inbox = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Magic Contest Inbox'
+  if (Test-Path $inbox) { $dlg.InitialDirectory = $inbox }
   if ($dlg.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { Say 'Dosya seçilmedi, çıkılıyor.' 'Yellow'; exit 1 }
   $BwsPath = $dlg.FileName
 }

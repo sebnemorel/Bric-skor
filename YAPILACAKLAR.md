@@ -98,6 +98,7 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
         Howell'de herkes yer değiştiriyor: telefon kimde kalacak? Çözüm düşünülecek
         (ör. telefon masada kalır / sabit oturan çift kullanır / telefon çifte bağlanır ve her tur kendi masasına geçer). 10 Aralık'ta not edildi, şimdi yapılmayacak.
 - [x] Masalarda oyuncuların kendi lisans numarasını girmesi: telefon numarayı gönderir, isimleri hakem bilgisayarı vize listesinden yazar
+  - [ ] Telefonda numara girilince ismi ANINDA göstermek: vize listesini sunucuya koymak gerekir (sadece tek numara soran RPC, liste dökülemez; isim+numara yine de numara deneyerek toplanabilir — Mesut abi "istediğin yerde kullan" dedi). Denemeden sonra karar verilecek
 - [ ] Masterpoint toplamına göre oturma düzeni (dengeli dağıtım mı seri başı mı — sorulacak)
 - [x] Sonuç listesi: tek tıkla tarihli Excel (sıralama + board sonuçları), MC gibi metin (.txt) ve tarihli adla PDF (Çıktılar)
 - [x] Paylaşılabilir sonuç linki (WhatsApp), arşivde arama (ad/tarih, Türkçe harf duyarsız)
