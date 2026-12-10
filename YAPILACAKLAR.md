@@ -85,6 +85,15 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
       seçilen turdan itibaren oynar, telefonlar canlı güncellenir (14_bye.sql)
 - [x] Hareket listesi (Mesut'un isteği): çift + tur başına board + toplam board → uygun hareketler listelenir;
       Mitchell, Skip Mitchell, Relay Mitchell (yeni), Howell, sabit masa; az tur = kısaltılmış
-- [ ] Appendix Mitchell / 3/4 Howell gibi Magic Contest'teki diğer hareketler
+- [ ] Appendix Mitchell (MC: Skip Mitchell with a 1.5-/2-table appendix) — MC'den .bws gerekiyor; 3/4 Howell
 - [ ] Takım ve bireysel turnuvalar, puan ligi
 - [ ] Hakem kararları (ortalama+/−, bölünmüş skor, ceza)
+
+## Mesut abinin istekleri (9 Aralık 2026)
+- [ ] Vize listesi yükleme: Excel SADECE hakem bilgisayarında (sunucuya gitmez); lisans no → isim + masterpoint
+- [ ] Masalarda oyuncuların kendi lisans numarasını girmesi (Bridgemate gibi)
+- [ ] Masterpoint toplamına göre oturma düzeni (dengeli dağıtım mı seri başı mı — sorulacak)
+- [x] Sonuç listesi: tek tıkla tarihli Excel (sıralama + board sonuçları), MC gibi metin (.txt) ve tarihli adla PDF (Çıktılar)
+- [ ] Paylaşılabilir sonuç linki (WhatsApp), arşivde arama
+- [ ] Ocak'tan itibaren otelde Perşembe simultane (MC + köprü) — 10 Aralık denemesi
+- [ ] Üniversitede yeşil masterpointli kulüp turnuvası (Gültekin hocayla konuşulacak)

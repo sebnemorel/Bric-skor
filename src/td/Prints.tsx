@@ -17,9 +17,11 @@ import {
 } from '../tournament/standings'
 import { boardMetaText, boardRange, contractText, guideCard, pairCard, SEAT_TR, tricksText } from './prints'
 import type { TdTournament } from './tdStorage'
+import { downloadExcel, downloadText, printAsPdf, resultFileName } from './exportResults'
 import { useTdLive } from './useTdLive'
 
 type Doc = 'results' | 'travelers' | 'cards' | 'guide'
+const FILE_PART: Record<Doc, string> = { results: 'sonuclar', travelers: 'frekans_tablolari', cards: 'skor_kartlari', guide: 'masa_kartlari' }
 const DOCS: [Doc, string, string][] = [
   ['results', 'Sonuç listesi', 'Sıralama, yüzde/IMP, kategoriler'],
   ['travelers', 'Board frekans tabloları', 'Her boardun bütün masalardaki sonuçları'],
@@ -353,6 +355,8 @@ export default function Prints({ t }: { t: TdTournament }) {
   const { results, names, error } = useTdLive(t.id)
   const [doc, setDoc] = useState<Doc>('results')
   const [mode, setMode] = useState<ScoringMode>(t.movementData?.scoring === 'mp' ? 'mp' : 'imp')
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const { ns, ew } = pairNumbers(m)
   const st = howell ? combinedStandings(results, ns, mode) : computeStandings(results, ns, ew, mode)
   const entered = Object.keys(results).length
@@ -378,10 +382,42 @@ export default function Prints({ t }: { t: TdTournament }) {
           <span className="text-sm text-slate-500">
             {doc === 'guide' ? 'Turnuvadan önce basılır; isimler girilmişse onlar da yazar.' : `${entered} skor girildi. Turnuva bitmeden basarsan ara sonuç olur.`}
           </span>
-          <button type="button" onClick={() => window.print()} className="ml-auto h-11 rounded-xl bg-emerald-700 px-5 font-semibold text-white">
-            🖨 Yazdır / PDF
-          </button>
+          <div className="ml-auto flex flex-wrap gap-2">
+            {doc !== 'guide' && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  setSaving(true)
+                  setSaveError(null)
+                  downloadExcel(t, results, names, mode)
+                    .catch(e => setSaveError(`Excel oluşturulamadı: ${(e as Error).message}`))
+                    .finally(() => setSaving(false))
+                }}
+                className="h-11 rounded-xl border border-emerald-700 bg-white px-4 font-semibold text-emerald-800 disabled:opacity-40"
+              >
+                {saving ? 'Hazırlanıyor…' : '💾 Excel olarak kaydet'}
+              </button>
+            )}
+            {doc === 'results' && (
+              <button
+                type="button"
+                onClick={() => downloadText(t, results, names, mode)}
+                className="h-11 rounded-xl border border-emerald-700 bg-white px-4 font-semibold text-emerald-800"
+              >
+                📄 Metin (.txt) olarak kaydet
+              </button>
+            )}
+            <button type="button" onClick={() => printAsPdf(t, FILE_PART[doc])} className="h-11 rounded-xl bg-emerald-700 px-5 font-semibold text-white">
+              🖨 Yazdır / PDF
+            </button>
+          </div>
         </div>
+        <p className="text-xs text-slate-500">
+          Dosya adı tarihli gelir: <b>{resultFileName(t, FILE_PART[doc])}</b>. PDF için yazdır penceresinde hedef olarak "PDF olarak kaydet"i
+          seç. Excel dosyasında sıralama ve bütün board sonuçları ayrı sayfalarda.
+        </p>
+        {saveError && <p className="rounded-lg bg-red-50 p-2 text-sm text-red-700">{saveError}</p>}
       </section>
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 print:hidden">{error}</p>}
 
