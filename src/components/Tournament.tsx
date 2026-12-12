@@ -1137,13 +1137,16 @@ export default function Tournament() {
 
   // Masa telefonu: bulut turnuvasında hakem/yönetici olmayan telefon sadece kendi masasının skorunu girer
   const tableLocked = Boolean(tournament.cloud && !tournament.cloud.adminSecret && !tournament.finished)
-  const claimAdmin = (pin: string) =>
+  const claimAdmin = (pin: string) => {
     setTournament(prev => {
       if (!prev?.cloud) return prev
       const next = { ...prev, cloud: { ...prev.cloud, adminSecret: pin } }
       saveTournament(next)
       return next
     })
+    // hakem olunca "Kimsiniz?" ekranından turnuva görünümüne geç
+    if (view.kind === 'pickPlayer') setView({ kind: 'round' })
+  }
 
   const setMyPair = (p: MyPair) => {
     setTournament(prev => {

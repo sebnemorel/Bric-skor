@@ -48,8 +48,13 @@ export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminCla
       ) : (
         <>
           <input
-            value={q}
-            onChange={e => setQ(e.target.value)}
+            // Kontrolsüz kutu: bazı telefon klavyelerinde (ör. Samsung) kontrollü kutu harfleri yutabiliyor;
+            // yazılan harf her durumda kutuda kalır, arama input/keyup olaylarından da güncellenir
+            defaultValue={q}
+            onChange={e => setQ(e.currentTarget.value)}
+            onInput={e => setQ(e.currentTarget.value)}
+            onKeyUp={e => setQ(e.currentTarget.value)}
+            onCompositionEnd={e => setQ(e.currentTarget.value)}
             placeholder="Lisans no ya da ad soyad"
             autoComplete="off"
             autoCorrect="off"
