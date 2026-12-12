@@ -26,7 +26,7 @@ export default function TournamentQR({ t, missingNames }: { t: TdTournament; mis
         Lisans numaranızı ya da adınızı yazın; telefon her turda <b>hangi masaya</b> gideceğinizi ve <b>rakibinizi</b> gösterir.
       </div>
       <div className="mt-3 text-sm text-slate-500">
-        QR okumazsa: <b>{window.location.host}</b> → Kodla katıl → <span className="font-mono text-base font-bold text-slate-800">{t.code}</span>
+        QR okumazsa: <b>{window.location.host}</b> → Kod / QR ile katıl → <span className="font-mono text-base font-bold text-slate-800">{t.code}</span>
       </div>
       {missingNames > 0 && (
         <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 print:hidden">

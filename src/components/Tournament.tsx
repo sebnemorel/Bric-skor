@@ -29,6 +29,7 @@ import { BoardAllResults, ResultSummary } from './BoardResultViews'
 import ContractForm from './ContractForm'
 import { MyTableView, TablePicker } from './MyTable'
 import { PlayerPicker, PlayerView } from './PlayerView'
+import QrScanner from './QrScanner'
 import { hasAnyNames, type MyPair } from '../tournament/myPair'
 import { PairEditor, PairsView } from './Pairs'
 import { nameSide, pairNames, type Side } from '../tournament/pairs'
@@ -288,12 +289,47 @@ function Join({ initialCode, onJoin }: { initialCode: string; onJoin: (code: str
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const parsed = parseJoinCode(text)
+  const [scan, setScan] = useState(false)
+
+  const join = async (code: string, table: number | null) => {
+    setBusy(true)
+    setError(null)
+    try {
+      await onJoin(code, table)
+    } catch (e) {
+      setError((e as Error).message)
+      setBusy(false)
+    }
+  }
 
   return (
     <div className="space-y-4">
+      {scan && (
+        <QrScanner
+          onClose={() => setScan(false)}
+          onCode={(code, table) => {
+            setScan(false)
+            setText(table ? `${code}-${table}` : code)
+            void join(code, table)
+          }}
+        />
+      )}
+
+      <button
+        type="button"
+        onClick={() => setScan(true)}
+        className="flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-slate-900 text-lg font-semibold text-white"
+      >
+        <span className="text-2xl">📷</span> QR okut
+      </button>
+
+      <div className="flex items-center gap-3 text-sm text-slate-400">
+        <div className="h-px flex-1 bg-slate-200" /> ya da kodu yaz <div className="h-px flex-1 bg-slate-200" />
+      </div>
+
       <Card className="space-y-3">
         <label className="block">
-          <span className="text-sm font-medium text-slate-500">Masa kodu</span>
+          <span className="text-sm font-medium text-slate-500">Turnuva kodu</span>
           <input
             className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-3 text-center font-mono text-3xl font-bold uppercase tracking-[0.2em]"
             value={text}
@@ -301,14 +337,14 @@ function Join({ initialCode, onJoin }: { initialCode: string; onJoin: (code: str
               setText(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 9))
               setError(null)
             }}
-            placeholder="KX4P92-3"
+            placeholder="KX4P92"
             autoCapitalize="characters"
             autoComplete="off"
             inputMode="text"
           />
         </label>
         <p className="text-sm text-slate-500">
-          Hakemin verdiği <b>masa kodunu</b> yaz (ör. KX4P92-3: turnuva kodu ve masa numarası). Telefon o masaya bağlanır.
+          Hakemin verdiği <b>6 harfli turnuva kodunu</b> yaz. Sonra lisans numaranla ya da adınla kendini seçersin.
           {parsed?.table && (
             <>
               {' '}
@@ -324,17 +360,7 @@ function Join({ initialCode, onJoin }: { initialCode: string; onJoin: (code: str
         type="button"
         className="h-14 w-full rounded-2xl bg-emerald-700 text-lg font-semibold text-white disabled:opacity-40"
         disabled={!parsed || busy}
-        onClick={async () => {
-          if (!parsed) return
-          setBusy(true)
-          setError(null)
-          try {
-            await onJoin(parsed.code, parsed.table)
-          } catch (e) {
-            setError((e as Error).message)
-            setBusy(false)
-          }
-        }}
+        onClick={() => parsed && void join(parsed.code, parsed.table)}
       >
         {busy ? 'Katılınıyor…' : parsed?.table ? `Masa ${dative(parsed.table)} katıl` : 'Katıl'}
       </button>
@@ -363,7 +389,7 @@ function Start({ onCreate, onJoin }: {
             onClick={() => setMode(id)}
             className={`h-10 rounded-xl text-sm font-medium ${mode === id ? 'bg-slate-800 text-white' : 'text-slate-600'}`}
           >
-            {id === 'create' ? 'Yeni turnuva kur' : 'Kodla katıl'}
+            {id === 'create' ? 'Yeni turnuva kur' : 'Kod / QR ile katıl'}
           </button>
         ))}
       </nav>

@@ -73,7 +73,7 @@ function TableLinks({ t }: { t: TdTournament }) {
   const list = Array.from({ length: tables }, (_, i) => i + 1)
   const text = [
     `${t.name} · ${t.date}`,
-    `${window.location.origin} adresini açın, "Kodla katıl" deyip masanızın kodunu yazın (ya da linke dokunun):`,
+    `${window.location.origin} adresini açın, "Kod / QR ile katıl" deyip masanızın kodunu yazın (ya da linke dokunun):`,
     ...list.map(n => `Masa ${n}: ${tableCode(t.code, n)}  ${tableLink(t.code, n)}`),
   ].join('\n')
   return (
@@ -82,7 +82,7 @@ function TableLinks({ t }: { t: TdTournament }) {
         <div className="flex-1">
           <div className="font-semibold">Masa kodları</div>
           <div className="text-sm text-slate-500">
-            QR yoksa: oyuncular {window.location.host} adresinde <b>Kodla katıl</b> deyip masa kodunu yazar, telefon o masaya bağlanır.
+            QR yoksa: oyuncular {window.location.host} adresinde <b>Kod / QR ile katıl</b> deyip masa kodunu yazar, telefon o masaya bağlanır.
             Kodları sesli söyle ya da kâğıda yazıp masalara koy.
           </div>
         </div>
