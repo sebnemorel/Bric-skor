@@ -4,34 +4,7 @@ import { upsertPair, type Player } from '../cloud/api'
 import { isHowell, pairNumbers, type Movement } from '../tournament/movement'
 import { nameSide, pairCategoriesFromPlayers, pairKey, pairLabel, type PairInfo, type PairNames, type Side } from '../tournament/pairs'
 import { buildLookup, loadVize } from './vize'
-
-/** Aynı kişi: lisans no (baştaki sıfırsız) ya da büyük harfli isim. */
-const personKeys = (no: string | undefined, name: string | undefined) => {
-  const out: string[] = []
-  const n = (no ?? '').replace(/^0+/, '')
-  if (n) out.push(`#${n}`)
-  const nm = (name ?? '').trim().toLocaleUpperCase('tr-TR').replace(/\s+/g, ' ')
-  if (nm) out.push(`@${nm}`)
-  return out
-}
-
-/** Birden fazla çiftte geçen oyuncular: isim → çift etiketleri */
-export function duplicatePlayers(entries: { label: string; info: PairInfo | undefined }[]): { name: string; pairs: string[] }[] {
-  const seen = new Map<string, { name: string; pairs: Set<string> }>()
-  for (const { label, info } of entries) {
-    if (!info) continue
-    for (const [no, name] of [[info.mp1, info.player1], [info.mp2, info.player2]] as const) {
-      for (const k of personKeys(no, name)) {
-        const e = seen.get(k) ?? { name: name?.trim() || `Lisans ${no}`, pairs: new Set<string>() }
-        e.pairs.add(label)
-        seen.set(k, e)
-      }
-    }
-  }
-  const out = new Map<string, { name: string; pairs: string[] }>()
-  for (const e of seen.values()) if (e.pairs.size > 1) out.set([...e.pairs].sort().join('|') + e.name, { name: e.name, pairs: [...e.pairs] })
-  return [...out.values()]
-}
+import { duplicatePlayers, personKeys } from './duplicates'
 
 type Draft = { mp1: string; player1: string; mp2: string; player2: string }
 
@@ -78,7 +51,8 @@ function Row({ tid, side, n, howell, info, find, others, dup }: {
         ...personKeys(a, player1).map(k => others.get(k)),
         ...personKeys(b, player2).map(k => others.get(k)),
       ].filter(Boolean)
-      if (clash.length > 0 && !window.confirm(`Bu oyuncu zaten ${[...new Set(clash)].join(', ')} çiftinde kayıtlı. Yine de kaydedilsin mi?`)) {
+      if (clash.length > 0) {
+        setErr(`Bu oyuncu zaten ${[...new Set(clash)].join(', ')} çiftinde kayıtlı. Aynı oyuncu iki çiftte olamaz; önce diğer çifti düzeltin.`)
         setBusy(false)
         return
       }

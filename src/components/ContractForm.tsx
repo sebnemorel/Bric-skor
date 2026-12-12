@@ -35,18 +35,17 @@ export default function ContractForm({ value, onChange }: {
   return (
     <div className="space-y-4">
       <Card className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="text-sm font-medium text-slate-500">Kontrat</div>
-          <button
-            type="button"
-            onClick={() => set({ passed: !passed })}
-            className={`rounded-full px-4 py-1 text-sm font-semibold ${
-              passed ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600'
-            }`}
-          >
-            Dört pas
-          </button>
-        </div>
+        <div className="text-sm font-medium text-slate-500">Kontrat</div>
+        <button
+          type="button"
+          onClick={() => set({ passed: !passed })}
+          aria-pressed={passed}
+          className={`h-14 w-full rounded-xl text-2xl font-black tracking-widest ${
+            passed ? 'bg-emerald-700 text-white' : 'border-2 border-slate-300 bg-white text-slate-700'
+          }`}
+        >
+          PAS
+        </button>
         <div className={passed ? 'pointer-events-none space-y-3 opacity-30' : 'space-y-3'}>
           <div className="grid grid-cols-7 gap-1.5">
             {([1, 2, 3, 4, 5, 6, 7] as const).map(l => (

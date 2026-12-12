@@ -24,12 +24,15 @@ import {
   type ContractEntry,
 } from '../tournament/results'
 import { loadTournament, saveTournament, type Tournament as T } from '../tournament/storage'
-import { BoardMeta } from './BoardHeader'
+import { BoardDiagram } from './BoardHeader'
 import { BoardAllResults, ResultSummary } from './BoardResultViews'
 import ContractForm from './ContractForm'
 import { MyTableView, TablePicker } from './MyTable'
+import { PlayerPicker, PlayerView } from './PlayerView'
+import { hasAnyNames, type MyPair } from '../tournament/myPair'
 import { PairEditor, PairsView } from './Pairs'
 import { nameSide, pairNames, type Side } from '../tournament/pairs'
+import { dative } from '../tr'
 import Standings from './Standings'
 import TimerBar from '../timer/TimerBar'
 import { BackButton, Card, RoundButton, ScoreBoxes } from './ui'
@@ -333,7 +336,7 @@ function Join({ initialCode, onJoin }: { initialCode: string; onJoin: (code: str
           }
         }}
       >
-        {busy ? 'Katılınıyor…' : parsed?.table ? `Masa ${parsed.table}'e katıl` : 'Katıl'}
+        {busy ? 'Katılınıyor…' : parsed?.table ? `Masa ${dative(parsed.table)} katıl` : 'Katıl'}
       </button>
     </div>
   )
@@ -698,7 +701,6 @@ function TableView({ tournament, m, round, table, back, openBoard }: {
             >
               <div>
                 <div className="text-lg font-bold">Board {b}</div>
-                <div className="text-xs text-slate-500"><BoardMeta board={b} /></div>
               </div>
               {r ? (
                 <div className="text-right">
@@ -746,10 +748,12 @@ function BoardEntry({ tournament, m, round, table, board, isAdmin, back, save, r
   const nsLabel = `K-G ${a.ns}`
   const ewLabel = `D-B ${a.ew}`
   const header = (
-    <Card className="text-center">
-      <div className="text-sm text-slate-500">Masa {table} · K-G {a.ns} vs D-B {a.ew}</div>
-      <div className="text-3xl font-bold">Board {board}</div>
-      <div className="text-xs text-slate-500"><BoardMeta board={board} /></div>
+    <Card className="flex items-center gap-4">
+      <BoardDiagram board={board} />
+      <div className="min-w-0">
+        <div className="text-3xl font-bold">Board {board}</div>
+        <div className="text-sm text-slate-500">Masa {table} · K-G {a.ns} vs D-B {a.ew}</div>
+      </div>
     </Card>
   )
   const nextButton = (
@@ -890,6 +894,7 @@ type View =
   | { kind: 'board'; table: number; board: number }
   | { kind: 'standings' }
   | { kind: 'pickTable' }
+  | { kind: 'pickPlayer' }
   | { kind: 'pairs' }
   | { kind: 'editPair'; side: Side; number: number; from: 'round' | 'pairs' }
 
@@ -911,12 +916,16 @@ function fromCloud(ct: NonNullable<Awaited<ReturnType<typeof joinTournament>>>, 
   }
 }
 
-/** Masa QR'ı: adres ?kod=ABC234&masa=3 ise o turnuvaya katılıp masayı seç. */
-function readTableLink(): { code: string; table: number } | null {
+/**
+ * Turnuva QR'ı: ?kod=ABC234 → katıl, oyuncu kendini seçer (tek QR).
+ * Masa QR'ı: ?kod=ABC234&masa=3 → katıl ve masayı seç (yedek yöntem).
+ */
+function readTableLink(): { code: string; table: number | null } | null {
   const q = new URLSearchParams(window.location.search)
   const code = normalizeCode(q.get('kod') ?? '')
+  if (!isValidCode(code)) return null
   const table = Number(q.get('masa'))
-  return isValidCode(code) && Number.isInteger(table) && table >= 1 ? { code, table } : null
+  return { code, table: Number.isInteger(table) && table >= 1 ? table : null }
 }
 
 export default function Tournament() {
@@ -924,8 +933,8 @@ export default function Tournament() {
     const t = loadTournament()
     const link = readTableLink()
     // zaten bu turnuvadaysa sadece masayı seç
-    if (t && link && t.cloud?.code === link.code) {
-      const next = { ...t, myTable: link.table }
+    if (t && link && link.table !== null && t.cloud?.code === link.code) {
+      const next = { ...t, myTable: link.table, myPair: undefined }
       saveTournament(next)
       return next
     }
@@ -958,7 +967,7 @@ export default function Tournament() {
       clearUrl() // masa yukarıda, ilk açılışta seçildi
       return
     }
-    if (current && !window.confirm(`Bu telefon şu an "${current.name}" turnuvasında. Masa ${link.table} için yeni turnuvaya geçilsin mi?`)) {
+    if (current && !window.confirm(`Bu telefon şu an "${current.name}" turnuvasında. Yeni turnuvaya geçilsin mi?`)) {
       clearUrl()
       return
     }
@@ -969,11 +978,11 @@ export default function Tournament() {
           return
         }
         const tables = movementOf(ct).tables
-        const t = fromCloud(ct, ct.finishedAt || link.table > tables ? undefined : link.table)
+        const t = fromCloud(ct, ct.finishedAt || link.table === null || link.table > tables ? undefined : link.table)
         saveTournament(t)
         setTournament(t)
         setRound(1)
-        setView({ kind: 'round' })
+        setView(link.table === null && !ct.finishedAt ? { kind: 'pickPlayer' } : { kind: 'round' })
       })
       .catch(e => setLinkError((e as Error).message))
       .finally(clearUrl)
@@ -1012,7 +1021,7 @@ export default function Tournament() {
           if (!ct) throw new Error('Bu kodla bir turnuva bulunamadı. Kodu kontrol et.')
           const t = fromCloud(ct)
           if (table !== null && table > movementOf(t).tables) throw new Error(`Bu turnuvada ${movementOf(t).tables} masa var; Masa ${table} yok.`)
-          replace(table !== null ? { ...t, myTable: table } : t, ct.finishedAt || table !== null ? { kind: 'round' } : { kind: 'pickTable' })
+          replace(table !== null ? { ...t, myTable: table } : t, ct.finishedAt || table !== null ? { kind: 'round' } : { kind: 'pickPlayer' })
         }}
       />
       </>
@@ -1048,7 +1057,30 @@ export default function Tournament() {
   }
 
   if (view.kind === 'standings') {
-    return <Standings tournament={tournament} m={m} back={() => setView({ kind: 'round' })} />
+    const backToPlay = () => setView({ kind: 'round' })
+    return (
+      <>
+        <Standings tournament={tournament} m={m} back={backToPlay} backLabel={tournament.myTable || tournament.myPair ? 'Masama dön' : 'Turlar'} />
+        {/* Oynarken sıralamaya bakan oyuncu yukarı çıkmadan masasına dönebilsin */}
+        {!tournament.finished && (
+          <>
+            <div className="h-20" />
+            <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <button
+                type="button"
+                onClick={() => {
+                  backToPlay()
+                  window.scrollTo(0, 0)
+                }}
+                className="h-14 w-full rounded-2xl bg-emerald-700 text-lg font-semibold text-white shadow-lg"
+              >
+                ← {tournament.myTable ? `Masa ${dative(tournament.myTable)} dön` : tournament.myPair ? 'Masama dön' : 'Turlara dön'}
+              </button>
+            </div>
+          </>
+        )}
+      </>
+    )
   }
 
   if (view.kind === 'pairs') {
@@ -1056,7 +1088,12 @@ export default function Tournament() {
       <PairsView
         m={m}
         names={tournament.names}
-        openPair={(side, number) => setView({ kind: 'editPair', side, number, from: 'pairs' })}
+        openPair={(side, number) => {
+          // masa telefonu sadece ismi olmayan çifte lisans no girebilir; düzeltmeyi hakem yapar
+          const locked = Boolean(tournament.cloud && !tournament.cloud.adminSecret && !tournament.finished)
+          if (locked && pairNames(tournament.names, side, number)) return
+          setView({ kind: 'editPair', side, number, from: 'pairs' })
+        }}
         back={() => setView({ kind: 'round' })}
       />
     )
@@ -1088,8 +1125,24 @@ export default function Tournament() {
       return next
     })
 
+  const setMyPair = (p: MyPair) => {
+    setTournament(prev => {
+      if (!prev) return prev
+      const next = { ...prev, myPair: p, myTable: undefined }
+      saveTournament(next)
+      return next
+    })
+    setView({ kind: 'round' })
+  }
+
+  // Bağlı telefon (hakem değil): ne masa ne çift seçildiyse önce "Kimsiniz?" — turnuvada adı olan oyuncu kendini seçer
+  const unbound = tableLocked && !tournament.myTable && !tournament.myPair
+  if ((unbound && (view.kind === 'round' || view.kind === 'table' || view.kind === 'pickPlayer')) || (view.kind === 'pickPlayer' && !tableLocked)) {
+    return <PlayerPicker tournament={tournament} m={m} onPick={setMyPair} noNames={!hasAnyNames(tournament.names)} />
+  }
+
   // bağlı telefon masa değiştiremez (hakem şifresi girilince açılır): masa seçimi sadece ilk seferde
-  const mustPick = tableLocked && !tournament.myTable && (view.kind === 'round' || view.kind === 'table' || view.kind === 'pickTable')
+  const mustPick = tableLocked && !tournament.myTable && !tournament.myPair && view.kind === 'pickTable'
   if (mustPick || (view.kind === 'pickTable' && !tableLocked)) {
     return <TablePicker tournament={tournament} m={m} onPick={t => setMyTable(t)} onAll={tableLocked ? undefined : () => setMyTable(undefined)} />
   }
@@ -1110,7 +1163,7 @@ export default function Tournament() {
   if (view.kind === 'board') {
     const a = m.rounds[round - 1][view.table - 1]
     const key = resultKey(view.board, a.ns)
-    const backToTable = () => setView(tournament.myTable ? { kind: 'round' } : { kind: 'table', table: view.table })
+    const backToTable = () => setView(tournament.myTable || tournament.myPair ? { kind: 'round' } : { kind: 'table', table: view.table })
     // sıradaki girilmemiş board (önce bundan sonrakiler, sonra öncekiler)
     const after = a.boards.filter(b => b > view.board)
     const before = a.boards.filter(b => b < view.board)
@@ -1131,6 +1184,30 @@ export default function Tournament() {
           backToTable()
         }}
         next={nextBoard === undefined ? null : () => setView({ kind: 'board', table: view.table, board: nextBoard })}
+      />
+    )
+  }
+
+  if (tournament.myPair) {
+    return (
+      <PlayerView
+        tournament={tournament}
+        m={m}
+        me={tournament.myPair}
+        openBoard={(r, table, board) => {
+          setRound(r)
+          setView({ kind: 'board', table, board })
+        }}
+        openStandings={() => setView({ kind: 'standings' })}
+        onLeave={() => replace(null)}
+        adminClaim={tableLocked && tournament.cloud ? <AdminClaim code={tournament.cloud.code} onClaim={claimAdmin} /> : undefined}
+        codeBox={
+          tournament.cloud && (
+            <Card className="pt-1">
+              <CodeBox tournament={tournament} status={sync.status} pendingCount={sync.pendingCount} />
+            </Card>
+          )
+        }
       />
     )
   }

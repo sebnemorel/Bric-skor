@@ -16,7 +16,7 @@ import {
   type ContractEntry,
   type Results,
 } from '../tournament/results'
-import { BoardMeta } from './BoardHeader'
+import { BoardDiagram } from './BoardHeader'
 import { BoardAllResults } from './BoardResultViews'
 import ContractForm from './ContractForm'
 import { BackButton, Card, ScoreBoxes } from './ui'
@@ -95,12 +95,12 @@ export default function MasterEditor({ name, m, results, save, onResults, back, 
     return (
       <div className="space-y-4">
         <BackButton onClick={() => setSlot(null)}>Board {board}</BackButton>
-        <Card className="text-center">
-          <div className="text-sm text-slate-500">
-            🔑 Yönetici düzeltmesi · Masa {a.table} · K-G {a.ns} vs D-B {a.ew}
+        <Card className="flex items-center gap-4">
+          <BoardDiagram board={board} />
+          <div className="min-w-0">
+            <div className="text-3xl font-bold">Board {board}</div>
+            <div className="text-sm text-slate-500">🔑 Yönetici düzeltmesi · Masa {a.table} · K-G {a.ns} vs D-B {a.ew}</div>
           </div>
-          <div className="text-3xl font-bold">Board {board}</div>
-          <div className="text-xs text-slate-500"><BoardMeta board={board} /></div>
         </Card>
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-200 p-1">
           {(

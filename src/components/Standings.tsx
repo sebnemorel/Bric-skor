@@ -6,7 +6,7 @@ import { combinedStandings, computeStandings, rankSubset, signedImps, type Scori
 import ScoringToggle from './ScoringToggle'
 import { isHowell, pairNumbers } from '../tournament/movement'
 import type { Tournament } from '../tournament/storage'
-import { BoardMeta } from './BoardHeader'
+import { BoardDiagram } from './BoardHeader'
 import { BackButton, Card } from './ui'
 
 type Side = 'ns' | 'ew'
@@ -154,9 +154,9 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
 
         {selected && board !== null && (
           <div>
-            <div className="mb-2 flex items-baseline justify-between">
-              <span className="font-bold">Board {board}</span>
-              <span className="text-xs text-slate-500"><BoardMeta board={board} /></span>
+            <div className="mb-2 flex items-center gap-3">
+              <BoardDiagram board={board} size="sm" />
+              <span className="text-lg font-bold">Board {board}</span>
             </div>
             <table className="w-full text-left text-sm">
               <thead className="text-xs uppercase text-slate-500">

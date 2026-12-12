@@ -14,6 +14,7 @@ import {
   type Side,
 } from '../tournament/pairs'
 import { BackButton, Card } from './ui'
+import { personKeys } from '../td/duplicates'
 
 // ---------------- Düzenleme formu ----------------
 
@@ -38,6 +39,20 @@ export function PairEditor({ howell = false, side, number, names, onSave, back, 
     setCategories(prev => CATEGORIES.filter(x => (x === c ? !prev.includes(c) : prev.includes(x))))
 
   const input = 'mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-lg'
+  const [error, setError] = useState<string | null>(null)
+  // aynı oyuncu başka bir çiftte kayıtlıysa kaydedilmez
+  const clashWith = () => {
+    const mine = [...personKeys(mp1, player1), ...personKeys(mp2, player2)]
+    for (const [k, p] of Object.entries(names ?? {})) {
+      if (k === key || !p) continue
+      const theirs = new Set([...personKeys(p.mp1, p.player1), ...personKeys(p.mp2, p.player2)])
+      if (mine.some(x => theirs.has(x))) {
+        const [s, n] = k.split('-')
+        return pairLabel(howell, s as Side, Number(n))
+      }
+    }
+    return null
+  }
 
   return (
     <div className="space-y-4">
@@ -99,10 +114,16 @@ export function PairEditor({ howell = false, side, number, names, onSave, back, 
         </div>
       </Card>
 
+      {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-800">{error}</p>}
       <button
         type="button"
         className="h-14 w-full rounded-2xl bg-emerald-700 text-lg font-semibold text-white"
         onClick={() => {
+          const other = clashWith()
+          if (other) {
+            setError(`Bu oyuncu zaten ${other} çiftinde kayıtlı. Numarayı kontrol edin ya da hakeme söyleyin.`)
+            return
+          }
           // numara değiştiyse ve isim elle değiştirilmediyse eski isim silinir: hakem bilgisayarı yenisini yazar
           const n1 = mp1 !== (current?.mp1 ?? '') && player1 === (current?.player1 ?? '') ? '' : player1
           const n2 = mp2 !== (current?.mp2 ?? '') && player2 === (current?.player2 ?? '') ? '' : player2
@@ -113,7 +134,7 @@ export function PairEditor({ howell = false, side, number, names, onSave, back, 
         Kaydet
       </button>
       <p className="px-1 text-xs text-slate-500">
-        Hakem isimleri girebilir; eksik ya da yanlışsa çiftler de kendi telefonlarından düzeltebilir. Son kaydedilen geçerli olur.
+        İsim yanlış çıkarsa hakeme söyleyin; düzeltmeyi hakem yapar.
       </p>
     </div>
   )

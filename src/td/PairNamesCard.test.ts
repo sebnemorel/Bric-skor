@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { duplicatePlayers } from './PairNamesCard'
+import { duplicatePlayers } from './duplicates'
 
 describe('aynı oyuncu iki çiftte', () => {
   it('isim ya da lisans no ile bulunur', () => {

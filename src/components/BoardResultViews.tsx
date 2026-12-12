@@ -33,7 +33,7 @@ export function ResultSummary({ board, entry, nsScore, nsLabel, ewLabel }: {
   return (
     <Card>
       {entry.passed ? (
-        <Row label="Kontrat">Dört pas</Row>
+        <Row label="Kontrat">Pas</Row>
       ) : (
         <>
           <Row label="Kontrat">

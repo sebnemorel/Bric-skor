@@ -17,11 +17,13 @@ import type { TdTournament } from './tdStorage'
 
 const CLOCK = { ok: 'text-slate-900', warn: 'text-amber-600', over: 'text-red-600' } as const
 
-export default function TimerControl({ td, rounds, suggestedMinutes, disabled, timer, now, setLocal, onBigScreen }: {
+export default function TimerControl({ td, rounds, suggestedMinutes, disabled, timer, now, setLocal, onBigScreen, blockStart }: {
   td: TdTournament
   rounds: number
   suggestedMinutes: number
   disabled: boolean
+  /** doluysa tur başlatılamaz (ör. aynı oyuncu iki çiftte) */
+  blockStart?: string | null
   timer: TimerState | null
   now: number
   setLocal: (t: TimerState | null) => void
@@ -54,6 +56,7 @@ export default function TimerControl({ td, rounds, suggestedMinutes, disabled, t
   const btn = 'h-11 rounded-xl px-4 font-semibold disabled:opacity-40'
   return (
     <section className="rounded-2xl bg-white p-5 shadow-sm">
+      {blockStart && !disabled && <p className="mb-3 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-800">⛔ Tur başlatılamaz: {blockStart}</p>}
       <div className="flex flex-wrap items-center gap-6">
         <div>
           <div className="text-sm text-slate-500">
@@ -97,7 +100,7 @@ export default function TimerControl({ td, rounds, suggestedMinutes, disabled, t
           </label>
           <button
             type="button"
-            disabled={disabled}
+            disabled={disabled || Boolean(blockStart)}
             className={`${btn} bg-emerald-700 text-white`}
             onClick={() => void send(startRound(r, min))}
           >

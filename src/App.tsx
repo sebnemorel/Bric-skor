@@ -11,9 +11,12 @@ import UpdatePrompt from './install/UpdatePrompt'
 
 type Tab = 'tournament' | 'archive' | 'calculator'
 
+// Arşiv oyuncuların uygulamasında sekme olarak görünmez; sonuç linkiyle ya da hakem panelinden (/?arsiv=1) açılır.
+const showArchiveTab = cloudEnabled && new URLSearchParams(window.location.search).has('arsiv')
+const linkedResult = cloudEnabled ? readResultLink() : null
 const TABS: { id: Tab; label: string }[] = [
   { id: 'tournament', label: 'Turnuva' },
-  ...(cloudEnabled ? [{ id: 'archive' as const, label: 'Arşiv' }] : []),
+  ...(showArchiveTab || linkedResult ? [{ id: 'archive' as const, label: showArchiveTab ? 'Arşiv' : 'Sonuçlar' }] : []),
   { id: 'calculator', label: 'Hesaplayıcı' },
 ]
 
@@ -30,8 +33,8 @@ export default function App() {
 }
 
 function PhoneApp() {
-  const [resultId] = useState(() => (cloudEnabled ? readResultLink() : null))
-  const [tab, setTab] = useState<Tab>(resultId ? 'archive' : 'tournament')
+  const resultId = linkedResult
+  const [tab, setTab] = useState<Tab>(resultId || showArchiveTab ? 'archive' : 'tournament')
   const [showQR, setShowQR] = useState(false)
 
   if (showQR) {

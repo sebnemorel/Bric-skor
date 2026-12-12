@@ -2,17 +2,18 @@
 // Kulüp hakem şifresiyle girilir; şifre sadece bu sayfa açıkken bellekte tutulur.
 import { useCallback, useEffect, useState } from 'react'
 import { cloudEnabled, fetchPairs, listPlayers, verifyTd, type Player } from '../cloud/api'
-import type { PairNames } from '../tournament/pairs'
+import { nameSide, pairNames, type PairNames } from '../tournament/pairs'
 import PlayersTab from './PlayersTab'
 import McBridgeCard from './McBridgeCard'
 import McImport from './McImport'
 import SetupTab from './SetupTab'
 import LiveTab from './LiveTab'
 import { loadVize } from './vize'
-import { movementOf, type ByeInfo } from '../tournament/movement'
+import { isHowell, movementOf, pairNumbers, type ByeInfo } from '../tournament/movement'
 import BigScreen from './BigScreen'
 import Prints from './Prints'
 import TableQRs from './TableQRs'
+import TournamentQR from './TournamentQR'
 import { loadTd, saveTd, tableLink, type TdTournament } from './tdStorage'
 import { tableCode } from '../cloud/sync'
 
@@ -113,6 +114,7 @@ function TableLinks({ t }: { t: TdTournament }) {
 function QrView({ t }: { t: TdTournament }) {
   const [names, setNames] = useState<PairNames>({})
   const [error, setError] = useState<string | null>(null)
+  const [backup, setBackup] = useState(false)
 
   useEffect(() => {
     fetchPairs(t.id)
@@ -120,19 +122,35 @@ function QrView({ t }: { t: TdTournament }) {
       .catch(e => setError((e as Error).message))
   }, [t.id])
 
+  const m = movementOf(t)
+  const { ns, ew } = pairNumbers(m)
+  const howell = isHowell(m)
+  const missing = [...ns.map(n => ['NS', n] as const), ...ew.map(n => ['EW', n] as const)].filter(
+    ([side, n]) => !pairNames(names, nameSide(howell, side), n),
+  ).length
+
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3 print:hidden">
         <p className="flex-1 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
-          Her masaya kendi QR'ını koy (ya da QR'ları bu ekrandan okutun). Masadaki telefon QR'ı okutunca doğrudan bu turnuvaya ve o masaya bağlanır.
+          <b>Tek QR:</b> bunu yazdırıp girişe ya da masalara koy. Oyuncu okutup kendini seçer; telefon her turda masasını, yönünü ve rakibini gösterir.
+          Turnuvada adı olmayan giremez.
         </p>
         <button type="button" onClick={() => window.print()} className="h-11 rounded-xl bg-emerald-700 px-5 font-semibold text-white">
           🖨 Yazdır
         </button>
       </div>
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 print:hidden">{error}</p>}
-      <TableLinks t={t} />
-      <TableQRs t={t} names={names} />
+      {!backup && <TournamentQR t={t} missingNames={missing} />}
+      <button type="button" onClick={() => setBackup(!backup)} className="text-sm font-medium text-slate-600 underline print:hidden">
+        {backup ? '← Tek QR\'a dön' : 'Yedek yöntem: masa QR\'ları ve masa kodları (telefon masada kalır)'}
+      </button>
+      {backup && (
+        <>
+          <TableLinks t={t} />
+          <TableQRs t={t} names={names} />
+        </>
+      )}
     </div>
   )
 }
@@ -163,7 +181,7 @@ function Ready({ t, players, onNew, onFinished, onBye }: {
           {(
             [
               ['live', '📊 Canlı kontrol'],
-              ['qr', "🔳 Masa QR'ları"],
+              ['qr', '🔳 QR kodu'],
               ['print', '🖨 Çıktılar'],
             ] as const
           ).map(([id, label]) => (
@@ -271,6 +289,9 @@ function TdPanelMain() {
               Çıkış
             </button>
           )}
+          <a href="/?arsiv=1" className="font-medium text-slate-600">
+            📚 Arşiv
+          </a>
           <a href="/" className="font-medium text-emerald-800">
             Uygulamaya dön
           </a>

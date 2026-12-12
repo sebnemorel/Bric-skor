@@ -21,6 +21,11 @@ export interface TdTournament {
 const KEY = 'bric-skor:td'
 
 /** Masa QR'ının bağlantısı: okutan telefon bu turnuvaya ve bu masaya bağlanır. */
+/** Tek QR: herkes okutur, kendini seçer. */
+export function tournamentLink(code: string, origin = window.location.origin) {
+  return `${origin}/?kod=${code}`
+}
+
 export function tableLink(code: string, table: number, origin = window.location.origin) {
   return `${origin}/?kod=${code}&masa=${table}`
 }

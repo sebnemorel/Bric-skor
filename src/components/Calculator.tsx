@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { DEFAULT_ENTRY, entryScore } from '../tournament/results'
-import { BoardMeta } from './BoardHeader'
+import { BoardDiagram } from './BoardHeader'
 import ContractForm from './ContractForm'
 import { Card, ScoreBoxes } from './ui'
 
@@ -21,7 +21,7 @@ export default function Calculator() {
           >
             −
           </button>
-          <div className="w-16 text-4xl font-bold">{board}</div>
+          <BoardDiagram board={board} />
           <button
             type="button"
             aria-label="Sonraki board"
@@ -30,9 +30,6 @@ export default function Calculator() {
           >
             +
           </button>
-        </div>
-        <div className="mt-2 text-xs text-slate-500">
-          <BoardMeta board={board} />
         </div>
       </Card>
 

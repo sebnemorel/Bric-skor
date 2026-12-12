@@ -89,3 +89,4 @@ export const nameSide = (howell: boolean, side: Side): Side => (howell ? 'NS' : 
 
 /** Ekranda çiftin adı: Mitchell'de "K-G 3", Howell'de "Çift 3". */
 export const pairLabel = (howell: boolean, side: Side, n: number) => (howell ? `Çift ${n}` : `${sideLabel(side)} ${n}`)
+

@@ -18,6 +18,7 @@ import { useTdLive } from './useTdLive'
 import { buildLookup, loadVize, namesFromLicenses } from './vize'
 import { resultLink } from '../cloud/resultLink'
 import PairNamesCard from './PairNamesCard'
+import { tournamentDuplicates } from './duplicates'
 
 const MINUTES_PER_BOARD = 7.5
 
@@ -187,6 +188,7 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
   const st = howell ? combinedStandings(results, ns, mode) : computeStandings(results, ns, ew, mode)
   const allBoards = [...new Set(m.rounds.flat().flatMap(a => a.boards))].sort((x, y) => x - y)
   const suggested = Math.round(td.boardsPerRound * MINUTES_PER_BOARD)
+  const dups = tournamentDuplicates(m, names)
 
   return (
     <div className="space-y-6">
@@ -196,6 +198,7 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
         rounds={m.rounds.length}
         suggestedMinutes={suggested}
         disabled={finished}
+        blockStart={dups.length > 0 ? `aynı oyuncu birden fazla çiftte (${dups.map(d => `${d.name}: ${d.pairs.join(', ')}`).join('; ')}). Aşağıdaki "Çiftler ve isimler"den düzeltin.` : null}
         timer={timer}
         now={now}
         setLocal={setLocal}

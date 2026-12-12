@@ -24,6 +24,7 @@ export interface Tournament {
   cloud?: CloudInfo // yoksa turnuva sadece bu telefonda
   pending?: Pending // buluta henüz gönderilemeyen değişiklikler
   myTable?: number // "Masam" modu: bu telefon hangi masada (yoksa tüm masalar görünür)
+  myPair?: { side: 'NS' | 'EW'; number: number } // "Oyuncu" modu: telefon bu çifte bağlı, her tur masası değişir
   names?: PairNames // çift isimleri ve kategorileri ("NS-3" → { player1, player2, category })
   pendingNames?: Record<string, PairInfo> // buluta henüz gönderilemeyen isim değişiklikleri
   finished?: boolean // turnuva bitirildi: skorlar kilitli, sadece sonuçlar görünür

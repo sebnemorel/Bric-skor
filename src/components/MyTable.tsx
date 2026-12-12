@@ -13,7 +13,6 @@ import { currentRound, roundDone, seat, transition } from '../tournament/myTable
 import { formatResult, isArtificial, resultKey, tableProgress } from '../tournament/results'
 import type { Tournament } from '../tournament/storage'
 import { ablative, dative } from '../tr'
-import { BoardMeta } from './BoardHeader'
 import { Card, RoundButton } from './ui'
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
@@ -202,15 +201,15 @@ export function MyTableView({ tournament, m, table, openBoard, openStandings, on
                     <div className="text-2xl font-bold leading-none">{n}</div>
                   </div>
                   <div className={`flex-1 ${label ? 'font-medium' : 'text-sm text-slate-400'}`}>{label || waitingText(tournament.names?.[pairKey(nameSide(howell, side), n)]) || 'İsim girilmedi'}</div>
-                  <button
+                  {(!label || !locked) && <button
                     type="button"
                     onClick={() => onEditPair(nameSide(howell, side), n)}
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${
                       label ? 'bg-slate-100 text-slate-600' : 'bg-emerald-700 text-white'
                     }`}
                   >
-                    {label ? 'Düzelt' : 'Lisans no / isim gir'}
-                  </button>
+                    {label ? 'Düzelt' : 'Lisans no gir'}
+                  </button>}
                 </div>
               )
             })}
@@ -237,7 +236,6 @@ export function MyTableView({ tournament, m, table, openBoard, openStandings, on
                 >
                   <div>
                     <div className="text-lg font-bold">Board {b}</div>
-                    <div className="text-xs text-slate-500"><BoardMeta board={b} /></div>
                   </div>
                   {r ? (
                     <div className="text-right">
@@ -263,7 +261,7 @@ export function MyTableView({ tournament, m, table, openBoard, openStandings, on
       {locked ? (
         <div className="space-y-2">
           <p className="px-1 text-center text-xs text-slate-500">
-            🔒 Bu telefon <b>Masa {table}</b>'e bağlı; başka masanın skoruna girilemez. Yanlış masadaysanız oturduğunuz masanın QR'ını
+            🔒 Bu telefon <b>Masa {dative(table)}</b> bağlı; başka masanın skoruna girilemez. Yanlış masadaysanız oturduğunuz masanın QR'ını
             okutun ya da hakeme başvurun.
           </p>
           {adminClaim}

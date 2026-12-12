@@ -104,3 +104,17 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [x] Paylaşılabilir sonuç linki (WhatsApp), arşivde arama (ad/tarih, Türkçe harf duyarsız)
 - [ ] Ocak'tan itibaren otelde Perşembe simultane (MC + köprü) — 10 Aralık denemesi
 - [ ] Üniversitede yeşil masterpointli kulüp turnuvası (Gültekin hocayla konuşulacak)
+
+
+## 12 Aralık — deneme turnuvası geri dönüşleri (Mesut abi + notlar)
+- [x] Board ekranında zon çizimi (Bridgemate gibi kare; K/D/G/B, yeşil/kırmızı, dağıtan beyaz dairede); tur listesinde renk yok
+- [x] Büyük PAS düğmesi; sonuçta "Pas"
+- [x] Aynı oyuncu iki çiftte: kaydedilemez, tur başlatılamaz
+- [x] Arşiv sekmesi oyunculardan kalktı (sonuç linki ve hakem panelindeki 📚 Arşiv ile açılır)
+- [x] Masadaki "Düzelt" kalktı; isim yoksa "Lisans no gir" kalır, düzeltmeyi hakem yapar
+- [x] Tek QR: herkes okutur, lisans no/adıyla kendini seçer; telefon her tur masasını, yönünü, rakibini ve sonraki turu gösterir. Turnuvada adı olmayan giremez
+- [ ] Departaj (eşitlik bozma) — Mesut abiye sorulacak (TBF kuralı)
+- [ ] Oturma düzeni: masterpoint'e göre kim nereye (kenar/orta, TBF bilgileriyle) — Mesut abiye sorulacak
+- [ ] "Kategori otomatik tek" — oturma/departaj konusuyla birlikte konuşulacak
+- [ ] MC'de düzeltilen skor hakem paneline de gelsin (ters köprü: MC sonuçlarını nereye yazıyor, bulunmalı)
+- [ ] Uygulama şifreleme / lisans: her kulübe, satılan her kişiye özel şifre

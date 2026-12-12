@@ -62,3 +62,4 @@ describe('kategoriye göre sıralama', () => {
     expect(kadin[0].percent).toBe(st.ns.find(s => s.pair === 1)!.percent)
   })
 })
+
