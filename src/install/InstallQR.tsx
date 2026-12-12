@@ -19,9 +19,20 @@ export default function InstallQR({ back }: { back: () => void }) {
         ‹ Geri
       </button>
 
+      <section className="space-y-2 rounded-2xl bg-white p-5 text-sm shadow-sm print:hidden">
+        <h2 className="text-lg font-bold">📲 Bu telefona kur</h2>
+        <p className="text-slate-600">Kurunca ana ekranda simgesi olur, uygulama gibi tam ekran açılır.</p>
+        <p>
+          <b>Android (Chrome):</b> sağ üstteki <b>⋮</b> → <b>Uygulamayı yükle</b> (ya da <b>Ana ekrana ekle</b>) → <b>Yükle</b>.
+        </p>
+        <p>
+          <b>iPhone (Safari):</b> alttaki <b>Paylaş</b> (kare ve ok) → <b>Ana Ekrana Ekle</b> → <b>Ekle</b>. Chrome'da açıksanız önce Safari'de açın.
+        </p>
+      </section>
+
       <section className="rounded-2xl bg-white p-6 text-center shadow-sm print:shadow-none">
         <h2 className="text-2xl font-bold">Briç Skor Akdeniz</h2>
-        <p className="mb-4 text-slate-500">Telefonuna kurmak için kamerayla okut</p>
+        <p className="mb-4 text-slate-500">Başka bir telefona kurmak için kamerayla okut</p>
         {src ? (
           <img src={src} alt={`Kurulum QR kodu: ${url}`} className="mx-auto w-full max-w-72" />
         ) : (

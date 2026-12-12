@@ -26,9 +26,6 @@ export function tournamentLink(code: string, origin = window.location.origin) {
   return `${origin}/?kod=${code}`
 }
 
-export function tableLink(code: string, table: number, origin = window.location.origin) {
-  return `${origin}/?kod=${code}&masa=${table}`
-}
 
 export function loadTd(): TdTournament | null {
   try {

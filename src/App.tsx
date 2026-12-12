@@ -73,7 +73,7 @@ function PhoneApp() {
 
       <div className="mt-8 pb-4 text-center text-xs text-slate-400">
         <button type="button" onClick={() => setShowQR(true)} className="mb-2 font-medium text-emerald-800">
-          📷 Kurulum QR kodu
+          📲 Telefona kur
         </button>
         {cloudEnabled && (
           <a href="/hakem" className="mb-2 ml-4 font-medium text-emerald-800">

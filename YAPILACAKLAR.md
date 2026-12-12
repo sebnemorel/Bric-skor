@@ -118,3 +118,7 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [ ] "Kategori otomatik tek" — oturma/departaj konusuyla birlikte konuşulacak
 - [ ] MC'de düzeltilen skor hakem paneline de gelsin (ters köprü: MC sonuçlarını nereye yazıyor, bulunmalı)
 - [ ] Uygulama şifreleme / lisans: her kulübe, satılan her kişiye özel şifre
+- [x] Masa QR'ları ve masa kodları (ABCDEF-3) kapatıldı: tek turnuva kodu / tek QR, oyuncu kendini seçer ve masaya yönlendirilir (eski ?masa= linkleri de "Kimsiniz?"e gider)
+- [x] Alt kısımda her zaman "📲 Telefona kur" (kurma adımları + başka telefon için QR)
+- [ ] İLERİDE: masalardan lisans (masterpoint) numarası girme işlemi tekrar gelecek (şimdilik isimleri hakem önceden giriyor)
+- [ ] Belki: telefonda lisans no yazınca ismin anında görünmesi (vize listesinin sunucuya konması gerekir; tek QR sisteminde şimdilik gerek yok)

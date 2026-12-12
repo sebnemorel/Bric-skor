@@ -12,10 +12,8 @@ import { loadVize } from './vize'
 import { isHowell, movementOf, pairNumbers, type ByeInfo } from '../tournament/movement'
 import BigScreen from './BigScreen'
 import Prints from './Prints'
-import TableQRs from './TableQRs'
 import TournamentQR from './TournamentQR'
-import { loadTd, saveTd, tableLink, type TdTournament } from './tdStorage'
-import { tableCode } from '../cloud/sync'
+import { loadTd, saveTd, type TdTournament } from './tdStorage'
 
 const KIND_LABEL = { stationary: 'Sabit masalar', howell: 'Howell', mitchell: 'Mitchell', custom: 'Magic Contest' } as const
 
@@ -66,55 +64,9 @@ function Login({ onLogin }: { onLogin: (password: string) => void }) {
   )
 }
 
-/** QR basılamıyorsa: her masanın kodu (turnuva kodu + masa no) ve paylaşılacak linkler. */
-function TableLinks({ t }: { t: TdTournament }) {
-  const tables = movementOf(t).tables
-  const [copied, setCopied] = useState(false)
-  const list = Array.from({ length: tables }, (_, i) => i + 1)
-  const text = [
-    `${t.name} · ${t.date}`,
-    `${window.location.origin} adresini açın, "Kod / QR ile katıl" deyip masanızın kodunu yazın (ya da linke dokunun):`,
-    ...list.map(n => `Masa ${n}: ${tableCode(t.code, n)}  ${tableLink(t.code, n)}`),
-  ].join('\n')
-  return (
-    <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm print:hidden">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex-1">
-          <div className="font-semibold">Masa kodları</div>
-          <div className="text-sm text-slate-500">
-            QR yoksa: oyuncular {window.location.host} adresinde <b>Kod / QR ile katıl</b> deyip masa kodunu yazar, telefon o masaya bağlanır.
-            Kodları sesli söyle ya da kâğıda yazıp masalara koy.
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            void navigator.clipboard?.writeText(text).then(() => {
-              setCopied(true)
-              setTimeout(() => setCopied(false), 2500)
-            })
-          }}
-          className="h-11 rounded-xl border border-emerald-700 px-4 font-semibold text-emerald-800"
-        >
-          {copied ? '✓ Kopyalandı' : '📋 Kodları ve linkleri kopyala'}
-        </button>
-      </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-        {list.map(n => (
-          <div key={n} className="rounded-xl bg-slate-50 p-2 text-center">
-            <div className="text-xs text-slate-500">Masa {n}</div>
-            <div className="font-mono text-xl font-black tracking-wider">{tableCode(t.code, n)}</div>
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}
-
 function QrView({ t }: { t: TdTournament }) {
   const [names, setNames] = useState<PairNames>({})
   const [error, setError] = useState<string | null>(null)
-  const [backup, setBackup] = useState(false)
 
   useEffect(() => {
     fetchPairs(t.id)
@@ -133,24 +85,15 @@ function QrView({ t }: { t: TdTournament }) {
     <div className="space-y-4">
       <div className="flex items-center gap-3 print:hidden">
         <p className="flex-1 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
-          <b>Tek QR:</b> bunu yazdırıp girişe ya da masalara koy. Oyuncu okutup kendini seçer; telefon her turda masasını, yönünü ve rakibini gösterir.
-          Turnuvada adı olmayan giremez.
+          <b>Tek QR / tek kod:</b> bunu yazdırıp girişe ya da masalara koy. Oyuncu QR'ı okutur ya da turnuva kodunu yazar, kendini seçer;
+          telefon her turda masasını, yönünü ve rakibini gösterir. Turnuvada adı olmayan giremez.
         </p>
         <button type="button" onClick={() => window.print()} className="h-11 rounded-xl bg-emerald-700 px-5 font-semibold text-white">
           🖨 Yazdır
         </button>
       </div>
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 print:hidden">{error}</p>}
-      {!backup && <TournamentQR t={t} missingNames={missing} />}
-      <button type="button" onClick={() => setBackup(!backup)} className="text-sm font-medium text-slate-600 underline print:hidden">
-        {backup ? '← Tek QR\'a dön' : 'Yedek yöntem: masa QR\'ları ve masa kodları (telefon masada kalır)'}
-      </button>
-      {backup && (
-        <>
-          <TableLinks t={t} />
-          <TableQRs t={t} names={names} />
-        </>
-      )}
+      <TournamentQR t={t} missingNames={missing} />
     </div>
   )
 }

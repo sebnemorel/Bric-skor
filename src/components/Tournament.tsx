@@ -309,7 +309,7 @@ function Join({ initialCode, onJoin }: { initialCode: string; onJoin: (code: str
           onClose={() => setScan(false)}
           onCode={(code, table) => {
             setScan(false)
-            setText(table ? `${code}-${table}` : code)
+            setText(code)
             void join(code, table)
           }}
         />
@@ -334,7 +334,7 @@ function Join({ initialCode, onJoin }: { initialCode: string; onJoin: (code: str
             className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-3 text-center font-mono text-3xl font-bold uppercase tracking-[0.2em]"
             value={text}
             onChange={e => {
-              setText(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 9))
+              setText(normalizeCode(e.target.value))
               setError(null)
             }}
             placeholder="KX4P92"
@@ -345,12 +345,6 @@ function Join({ initialCode, onJoin }: { initialCode: string; onJoin: (code: str
         </label>
         <p className="text-sm text-slate-500">
           Hakemin verdiği <b>6 harfli turnuva kodunu</b> yaz. Sonra lisans numaranla ya da adınla kendini seçersin.
-          {parsed?.table && (
-            <>
-              {' '}
-              <b className="text-emerald-800">→ Masa {parsed.table}</b>
-            </>
-          )}
         </p>
       </Card>
 
@@ -360,9 +354,9 @@ function Join({ initialCode, onJoin }: { initialCode: string; onJoin: (code: str
         type="button"
         className="h-14 w-full rounded-2xl bg-emerald-700 text-lg font-semibold text-white disabled:opacity-40"
         disabled={!parsed || busy}
-        onClick={() => parsed && void join(parsed.code, parsed.table)}
+        onClick={() => parsed && void join(parsed.code, null)}
       >
-        {busy ? 'Katılınıyor…' : parsed?.table ? `Masa ${dative(parsed.table)} katıl` : 'Katıl'}
+        {busy ? 'Katılınıyor…' : 'Katıl'}
       </button>
     </div>
   )
@@ -950,8 +944,8 @@ function readTableLink(): { code: string; table: number | null } | null {
   const q = new URLSearchParams(window.location.search)
   const code = normalizeCode(q.get('kod') ?? '')
   if (!isValidCode(code)) return null
-  const table = Number(q.get('masa'))
-  return { code, table: Number.isInteger(table) && table >= 1 ? table : null }
+  // Masa QR'ları/kodları kapatıldı: tek kod herkesi "Kimsiniz?" ekranına götürür; ?masa= yok sayılır
+  return { code, table: null }
 }
 
 export default function Tournament() {
@@ -1045,9 +1039,9 @@ export default function Tournament() {
         onJoin={async (code, table) => {
           const ct = await joinTournament(code)
           if (!ct) throw new Error('Bu kodla bir turnuva bulunamadı. Kodu kontrol et.')
+          void table // masa kodları kapatıldı: tek turnuva kodu, oyuncu kendini seçer
           const t = fromCloud(ct)
-          if (table !== null && table > movementOf(t).tables) throw new Error(`Bu turnuvada ${movementOf(t).tables} masa var; Masa ${table} yok.`)
-          replace(table !== null ? { ...t, myTable: table } : t, ct.finishedAt || table !== null ? { kind: 'round' } : { kind: 'pickPlayer' })
+          replace(t, ct.finishedAt ? { kind: 'round' } : { kind: 'pickPlayer' })
         }}
       />
       </>
