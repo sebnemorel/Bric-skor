@@ -25,6 +25,8 @@ export default function QrScanner({ onCode, onClose }: {
 }) {
   const video = useRef<HTMLVideoElement>(null)
   const [error, setError] = useState<string | null>(null)
+  const [blocked, setBlocked] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [wrong, setWrong] = useState(false)
   // her çizimde yeni fonksiyon gelse de kamera yeniden başlamasın
   const onCodeRef = useRef(onCode)
@@ -44,15 +46,18 @@ export default function QrScanner({ onCode, onClose }: {
         setError('Bu tarayıcı kameraya erişemiyor. Kodu elle yazın ya da telefonun kamerasıyla QR\'ı okutun.')
         return
       }
+      setError(null)
+      setBlocked(false)
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
       } catch (e) {
         const name = (e as Error).name
-        setError(
-          name === 'NotAllowedError'
-            ? 'Kamera izni verilmedi. Tarayıcı ayarlarından bu siteye kamera izni verin ya da kodu elle yazın.'
-            : 'Kamera açılamadı. Kodu elle yazın.',
-        )
+        if (name === 'NotAllowedError' || name === 'SecurityError') {
+          setBlocked(true)
+          setError('Kamera izni verilmedi.')
+        } else {
+          setError('Kamera açılamadı (başka bir uygulama kullanıyor olabilir). Tekrar deneyin ya da kodu elle yazın.')
+        }
         return
       }
       if (stopped) return stream.getTracks().forEach(t => t.stop())
@@ -102,7 +107,7 @@ export default function QrScanner({ onCode, onClose }: {
       window.clearTimeout(timer)
       stream?.getTracks().forEach(t => t.stop())
     }
-  }, [])
+  }, [attempt])
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
@@ -120,7 +125,27 @@ export default function QrScanner({ onCode, onClose }: {
       </div>
       <div className="space-y-2 p-4 text-center text-sm">
         {error ? (
-          <p className="rounded-xl bg-red-600/90 p-3">{error}</p>
+          <div className="space-y-3 rounded-xl bg-white p-4 text-left text-slate-900">
+            <p className="font-semibold text-red-700">{error}</p>
+            {blocked && (
+              <div className="space-y-2 text-sm">
+                <p>Kamerayı açmak için:</p>
+                <p>
+                  <b>Android (Chrome):</b> adres çubuğundaki <b>kilit / ayar simgesi</b> → <b>İzinler</b> → <b>Kamera</b> → <b>İzin ver</b>.
+                </p>
+                <p>
+                  <b>iPhone (Safari):</b> adres çubuğundaki <b>aA</b> → <b>Web Sitesi Ayarları</b> → <b>Kamera</b> → <b>İzin Ver</b>.
+                </p>
+                <p className="text-slate-500">Sonra aşağıdaki düğmeye basın.</p>
+              </div>
+            )}
+            <button type="button" onClick={() => setAttempt(a => a + 1)} className="h-12 w-full rounded-xl bg-emerald-700 font-semibold text-white">
+              🔄 Tekrar dene
+            </button>
+            <button type="button" onClick={onClose} className="h-10 w-full rounded-xl bg-slate-100 font-medium">
+              Kodu elle yazacağım
+            </button>
+          </div>
         ) : wrong ? (
           <p className="rounded-xl bg-amber-500/90 p-3 text-slate-900">Bu QR bir turnuva QR'ı değil. Hakemin verdiği QR'ı okutun.</p>
         ) : (
