@@ -99,7 +99,14 @@ export function useCloudSync(tournament: Tournament | null, setTournament: Sette
       } catch (e) {
         if (e instanceof LockedError) {
           // skor kilitli (başka telefon önce onayladı ya da turnuva bitti):
-          // bu değişiklik gönderilemez; bekleyenlerden çıkar, sunucudaki doğru hali çek
+          // bu değişiklik gönderilemez; bekleyenlerden çıkar, sunucudaki doğru hali çek.
+          // İlk girilen skor geçerlidir: oyuncuya haber ver.
+          const [board] = key.split('-')
+          window.dispatchEvent(
+            new CustomEvent('bric-notice', {
+              detail: `Board ${board}: bu skor başka bir telefondan önce girilmiş; geçerli olan o. Yanlışsa hakeme söyleyin.`,
+            }),
+          )
           modify(prev => {
             const pending = { ...(prev.pending ?? {}) }
             delete pending[key]

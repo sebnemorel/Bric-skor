@@ -764,6 +764,15 @@ function BoardEntry({ tournament, m, round, table, board, isAdmin, back, save, r
   const [entry, setEntry] = useState<ContractEntry>(() => (existing ? resultToEntry(existing) : DEFAULT_ENTRY))
   const [step, setStep] = useState<Step>(locked ? 'done' : 'enter')
   const [justSaved, setJustSaved] = useState(false)
+  // skor girerken başka telefon bu boardu kaydederse: ilk girilen geçerli, bu ekran kilitlenir
+  useEffect(() => {
+    if (locked && !justSaved && (step === 'enter' || step === 'confirm')) {
+      setStep('done')
+      window.dispatchEvent(
+        new CustomEvent('bric-notice', { detail: `Board ${board} skoru başka bir telefondan girildi; geçerli olan o. Yanlışsa hakeme söyleyin.` }),
+      )
+    }
+  }, [locked, justSaved, step, board])
 
   const nsLabel = `K-G ${a.ns}`
   const ewLabel = `D-B ${a.ew}`

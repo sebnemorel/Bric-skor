@@ -1,8 +1,9 @@
 // "Oyuncu" modu: herkes tek QR'ı okutur, kendini bulur; telefon her turda nereye gideceğini ve rakibini gösterir.
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { claimPlayer, myClaim } from '../cloud/api'
 import { isHowell, type Movement } from '../tournament/movement'
-import { allPlayers, findPlayers, pairCurrentRound, pairSeat, type MyPair, type PlayerMatch } from '../tournament/myPair'
+import { allPlayers, findPlayers, pairCurrentRound, pairSeat, parseSlot, slotOf, type MyPair, type PlayerMatch } from '../tournament/myPair'
 import { pairLabel, pairNames } from '../tournament/pairs'
 import { formatResult, isArtificial, resultKey } from '../tournament/results'
 import type { Tournament } from '../tournament/storage'
@@ -26,7 +27,28 @@ export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminCla
   noNames: boolean
 }) {
   const [q, setQ] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
   const howell = isHowell(m)
+  const code = tournament.cloud?.code
+  const onPickRef = useRef(onPick)
+  useEffect(() => {
+    onPickRef.current = onPick
+  })
+
+  // Bu telefon bu turnuvada zaten bir oyuncuya bağlıysa (ör. uygulama sıfırlandı) doğrudan ona dön
+  useEffect(() => {
+    if (!code) return
+    let cancelled = false
+    void myClaim(code).then(slot => {
+      const p = slot ? parseSlot(slot) : null
+      if (!cancelled && p) onPickRef.current(p.pair)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [code])
+
   let hits: PlayerMatch[] = []
   let everyone: PlayerMatch[] = []
   try {
@@ -39,8 +61,32 @@ export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminCla
   const digits = /^\d+$/.test(q.trim())
   const list = searching ? hits : everyone
 
-  const pick = (h: PlayerMatch) => {
-    if (window.confirm(`${h.player} (${pairLabel(howell, h.pair.side, h.pair.number)}) olarak girilsin mi?`)) onPick(h.pair)
+  const pick = async (h: PlayerMatch) => {
+    if (busy) return
+    if (!window.confirm(`${h.player} (${pairLabel(howell, h.pair.side, h.pair.number)}) olarak girilsin mi?\n\nBu telefon size bağlanır; değiştirmek için hakem gerekir.`)) return
+    if (!code) return onPick(h.pair)
+    setBusy(true)
+    setMsg(null)
+    try {
+      const r = await claimPlayer(code, slotOf(h.pair, h.idx))
+      if (r.ok) {
+        onPick(h.pair)
+      } else if (r.reason === 'device') {
+        const p = parseSlot(r.slot)
+        if (p) {
+          window.alert('Bu telefon bu turnuvaya zaten başka bir oyuncu olarak girilmiş; o oyuncuya dönülüyor. Yanlışsa hakeme söyleyin.')
+          onPick(p.pair)
+        }
+      } else if (r.reason === 'taken') {
+        setMsg(`${h.player} başka bir telefondan girilmiş. Siz değilseniz ya da telefon değiştirdiyseniz hakeme söyleyin; hakem bağlantıyı kaldırınca girebilirsiniz.`)
+      } else {
+        setMsg('Bu turnuva kapanmış ya da bulunamadı.')
+      }
+    } catch (e) {
+      setMsg((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -70,9 +116,10 @@ export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminCla
             <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
               {list.map(h => (
                 <button
-                  key={`${h.pair.side}-${h.pair.number}-${h.player}`}
+                  key={`${h.pair.side}-${h.pair.number}-${h.idx}`}
                   type="button"
-                  onClick={() => pick(h)}
+                  onClick={() => void pick(h)}
+                  disabled={busy}
                   className="flex w-full items-center gap-3 border-t border-slate-100 px-4 py-4 text-left first:border-t-0 active:bg-emerald-50"
                 >
                   <span className="flex-1">
@@ -97,6 +144,8 @@ export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminCla
           )}
         </>
       )}
+
+      {msg && <p className="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-800">{msg}</p>}
 
       {adminClaim}
 

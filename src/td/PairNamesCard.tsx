@@ -1,6 +1,6 @@
 // Hakem paneli · turnuva sürerken çiftlerin isimlerini görme ve düzeltme (lisans no → isim vize listesinden).
-import { useState } from 'react'
-import { upsertPair, type Player } from '../cloud/api'
+import { useCallback, useEffect, useState } from 'react'
+import { tdListClaims, tdReleaseClaim, upsertPair, type Player } from '../cloud/api'
 import { isHowell, pairNumbers, type Movement } from '../tournament/movement'
 import { nameSide, pairCategoriesFromPlayers, pairKey, pairLabel, type PairInfo, type PairNames, type Side } from '../tournament/pairs'
 import { buildLookup, loadVize } from './vize'
@@ -10,7 +10,7 @@ type Draft = { mp1: string; player1: string; mp2: string; player2: string }
 
 const toDraft = (p: PairInfo | undefined): Draft => ({ mp1: p?.mp1 ?? '', player1: p?.player1 ?? '', mp2: p?.mp2 ?? '', player2: p?.player2 ?? '' })
 
-function Row({ tid, side, n, howell, info, find, others, dup }: {
+function Row({ tid, side, n, howell, info, find, others, dup, claimed, onRelease }: {
   tid: string
   side: Side
   n: number
@@ -20,6 +20,9 @@ function Row({ tid, side, n, howell, info, find, others, dup }: {
   /** diğer çiftlerdeki oyuncular: kişi anahtarı → çift etiketi */
   others: Map<string, string>
   dup: boolean
+  /** telefona bağlı oyuncular (1 / 2) */
+  claimed: Set<1 | 2>
+  onRelease: (idx: 1 | 2) => Promise<void>
 }) {
   const [d, setD] = useState<Draft | null>(null)
   const [busy, setBusy] = useState(false)
@@ -32,6 +35,11 @@ function Row({ tid, side, n, howell, info, find, others, dup }: {
       <button type="button" onClick={() => setD(toDraft(info))} className={`flex w-full items-center gap-3 border-t border-slate-100 px-2 py-2 text-left hover:bg-emerald-50 ${dup ? 'bg-red-50' : ''}`}>
         <span className="w-14 shrink-0 font-semibold">{pairLabel(howell, side, n)}</span>
         <span className={`flex-1 ${names ? '' : 'text-slate-400'}`}>{names || 'isim yok'}</span>
+        {claimed.size > 0 && (
+          <span className="text-xs text-slate-500" title="Bu çiftten telefona bağlı oyuncu sayısı">
+            📱 {claimed.size}
+          </span>
+        )}
         {dup && <span className="text-xs font-semibold text-red-700">aynı oyuncu başka çiftte</span>}
         <span className="text-xs text-emerald-800">✏️ düzelt</span>
       </button>
@@ -86,6 +94,26 @@ function Row({ tid, side, n, howell, info, find, others, dup }: {
           )}
         </div>
       ))}
+      {claimed.size > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-slate-600">Telefona bağlı:</span>
+          {([1, 2] as const)
+            .filter(i => claimed.has(i))
+            .map(i => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => {
+                  const who = (i === 1 ? info?.player1 : info?.player2) || `${i}. oyuncu`
+                  if (window.confirm(`${who} telefon bağlantısı kaldırılsın mı? Sonra başka bir telefondan girebilir.`)) void onRelease(i)
+                }}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1"
+              >
+                📱 {(i === 1 ? info?.player1 : info?.player2) || `${i}. oyuncu`} · bağlantıyı kaldır
+              </button>
+            ))}
+        </div>
+      )}
       {err && <p className="text-sm text-red-700">{err}</p>}
       <div className="flex gap-2">
         <button type="button" disabled={busy} onClick={() => void save()} className="h-10 rounded-lg bg-emerald-700 px-4 font-semibold text-white disabled:opacity-50">
@@ -99,8 +127,28 @@ function Row({ tid, side, n, howell, info, find, others, dup }: {
   )
 }
 
-export default function PairNamesCard({ tid, m, names, players }: { tid: string; m: Movement; names: PairNames; players: Player[] }) {
+export default function PairNamesCard({ tid, secret, m, names, players }: {
+  tid: string
+  secret: string
+  m: Movement
+  names: PairNames
+  players: Player[]
+}) {
   const [open, setOpen] = useState(false)
+  const [claims, setClaims] = useState<string[]>([])
+  const loadClaims = useCallback(() => {
+    tdListClaims(tid, secret)
+      .then(list => setClaims(list.map(c => c.slot)))
+      .catch(() => {
+        // 16_oyuncu_baglama.sql çalıştırılmadıysa liste boş kalır
+      })
+  }, [tid, secret])
+  useEffect(() => {
+    loadClaims()
+    const t = window.setInterval(loadClaims, 15000)
+    return () => window.clearInterval(t)
+  }, [loadClaims])
+  const claimedOf = (key: string) => new Set(([1, 2] as const).filter(i => claims.includes(`${key}-${i}`)))
   const howell = isHowell(m)
   const { ns, ew } = pairNumbers(m)
   const find = buildLookup(players, loadVize()?.map ?? null)
@@ -128,7 +176,10 @@ export default function PairNamesCard({ tid, m, names, players }: { tid: string;
       <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between text-left">
         <span>
           <span className="text-lg font-bold">👥 Çiftler ve isimler</span>{' '}
-          <span className="text-sm text-slate-500">{missing > 0 ? `· ${missing} çiftte eksik isim` : '· hepsi tamam'}</span>
+          <span className="text-sm text-slate-500">
+            {missing > 0 ? `· ${missing} çiftte eksik isim` : '· hepsi tamam'}
+            {claims.length > 0 && ` · 📱 ${claims.length} oyuncu telefona bağlı`}
+          </span>
         </span>
         <span className="text-slate-400">{open ? '▲' : '▼'}</span>
       </button>
@@ -149,7 +200,16 @@ export default function PairNamesCard({ tid, m, names, players }: { tid: string;
         <div className="mt-3">
           <p className="mb-2 text-sm text-slate-500">Bir çifte tıkla: lisans numarasını yaz, isim vize listesinden gelir; listede yoksa ismi elle yaz.</p>
           {all.map(({ side, n }) => (
-            <Row key={`${side}-${n}`} tid={tid} side={side} n={n} howell={howell} info={infoOf(side, n)} find={find} others={othersFor(side, n)} dup={dupPairs.has(label(side, n))} />
+            <Row key={`${side}-${n}`} tid={tid} side={side} n={n} howell={howell} info={infoOf(side, n)}
+              find={find}
+              others={othersFor(side, n)}
+              dup={dupPairs.has(label(side, n))}
+              claimed={claimedOf(pairKey(nameSide(howell, side), n))}
+              onRelease={async idx => {
+                await tdReleaseClaim(tid, secret, `${pairKey(nameSide(howell, side), n)}-${idx}`)
+                loadClaims()
+              }}
+            />
           ))}
         </div>
       )}

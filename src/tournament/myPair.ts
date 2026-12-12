@@ -44,6 +44,8 @@ export function pairCurrentRound(m: Movement, results: Results, p: MyPair): numb
 
 export interface PlayerMatch {
   pair: MyPair
+  /** çiftin 1. ya da 2. oyuncusu */
+  idx: 1 | 2
   /** eşleşen oyuncunun adı */
   player: string
   /** çiftin iki oyuncusu */
@@ -77,8 +79,8 @@ export function allPlayers(m: Movement, names: PairNames | undefined): PlayerMat
     const p2 = String(info.player2 ?? '').trim()
     const both = [p1, p2].filter(Boolean).join(' – ')
     const pair = { side: side as Side, number: Number(n) }
-    if (p1) out.push({ pair, player: p1, names: both, partner: p2 || undefined })
-    if (p2) out.push({ pair, player: p2, names: both, partner: p1 || undefined })
+    if (p1) out.push({ pair, idx: 1, player: p1, names: both, partner: p2 || undefined })
+    if (p2) out.push({ pair, idx: 2, player: p2, names: both, partner: p1 || undefined })
   }
   return out.sort((a, b) => a.player.localeCompare(b.player, 'tr'))
 }
@@ -100,15 +102,15 @@ export function findPlayers(m: Movement, names: PairNames | undefined, query: st
     if (!info) continue
     const [side, n] = key.split('-')
     const both = [info.player1, info.player2].map(x => String(x ?? '').trim()).filter(Boolean).join(' – ')
-    const players: [string | undefined, string][] = [
-      [info.mp1, info.player1],
-      [info.mp2, info.player2],
+    const players: [string | undefined, string, 1 | 2][] = [
+      [info.mp1, info.player1, 1],
+      [info.mp2, info.player2, 2],
     ]
-    for (const [no, name] of players) {
+    for (const [no, name, idx] of players) {
       const hit = digits ? Boolean(no) && noZeros(no) === noZeros(q) : fold(String(name ?? '')).includes(fold(q).replace(/\s+/g, ' '))
       if (hit) {
         const other = String((name === info.player1 ? info.player2 : info.player1) ?? '').trim()
-        out.push({ pair: { side: side as Side, number: Number(n) }, player: String(name ?? '').trim() || `Lisans ${no}`, names: both, partner: other || undefined })
+        out.push({ pair: { side: side as Side, number: Number(n) }, idx, player: String(name ?? '').trim() || `Lisans ${no}`, names: both, partner: other || undefined })
         break
       }
     }
@@ -119,3 +121,11 @@ export function findPlayers(m: Movement, names: PairNames | undefined, query: st
 /** Turnuvada en az bir çiftin ismi girilmiş mi? (Oyuncu girişi ancak o zaman mümkün.) */
 export const hasAnyNames = (names: PairNames | undefined) =>
   Object.values(names ?? {}).some(p => Boolean(p?.player1?.trim() || p?.player2?.trim() || p?.mp1 || p?.mp2))
+
+/** Sunucudaki oyuncu yeri: "NS-3-1". */
+export const slotOf = (p: MyPair, idx: 1 | 2) => `${p.side}-${p.number}-${idx}`
+
+export function parseSlot(slot: string): { pair: MyPair; idx: 1 | 2 } | null {
+  const m = /^(NS|EW)-(\d{1,3})-([12])$/.exec(slot)
+  return m ? { pair: { side: m[1] as Side, number: Number(m[2]) }, idx: Number(m[3]) as 1 | 2 } : null
+}

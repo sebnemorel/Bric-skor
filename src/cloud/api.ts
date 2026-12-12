@@ -420,3 +420,40 @@ export function subscribeResults(
     void db().removeChannel(channel)
   }
 }
+
+// ---------------- Bir oyuncu = bir telefon (16_oyuncu_baglama.sql) ----------------
+
+/** Oyuncu yeri: "NS-3-1" (çift anahtarı + 1. / 2. oyuncu). */
+export type PlayerSlot = string
+export type ClaimResult = { ok: true } | { ok: false; reason: 'taken' | 'closed' } | { ok: false; reason: 'device'; slot: PlayerSlot }
+
+/** Telefonu bu oyuncuya bağlar. */
+export async function claimPlayer(code: string, slot: PlayerSlot): Promise<ClaimResult> {
+  const { data, error } = await db().rpc('claim_player', { p_code: code, p_slot: slot, p_device: deviceId() })
+  if (error) fail('Bağlantı kurulamadı. İnterneti kontrol edip tekrar deneyin.', error)
+  const r = String(data ?? 'closed')
+  if (r === 'ok') return { ok: true }
+  if (r.startsWith('device:')) return { ok: false, reason: 'device', slot: r.slice(7) }
+  return { ok: false, reason: r === 'taken' ? 'taken' : 'closed' }
+}
+
+/** Bu telefon bu turnuvada hangi oyuncuya bağlı? (yoksa null) */
+export async function myClaim(code: string): Promise<PlayerSlot | null> {
+  const { data, error } = await db().rpc('my_claim', { p_code: code, p_device: deviceId() })
+  if (error) return null
+  return typeof data === 'string' && data ? data : null
+}
+
+/** Hakem: telefona bağlı oyuncular. */
+export async function tdListClaims(tournamentId: string, secret: string): Promise<{ slot: PlayerSlot; claimedAt: string }[]> {
+  const { data, error } = await db().rpc('td_list_claims', { p_id: tournamentId, p_secret: secret })
+  if (error) fail('Telefon bağlantıları alınamadı.', error)
+  return (data as { slot: PlayerSlot; claimedAt: string }[] | null) ?? []
+}
+
+/** Hakem: oyuncunun telefon bağlantısını kaldırır. */
+export async function tdReleaseClaim(tournamentId: string, secret: string, slot: PlayerSlot): Promise<boolean> {
+  const { data, error } = await db().rpc('td_release_claim', { p_id: tournamentId, p_secret: secret, p_slot: slot })
+  if (error) fail('Bağlantı kaldırılamadı.', error)
+  return data === true
+}

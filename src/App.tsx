@@ -3,6 +3,7 @@ import { cloudEnabled } from './cloud/api'
 import Archive from './components/Archive'
 import { readResultLink } from './cloud/resultLink'
 import { resetApp } from './install/resetApp'
+import Notice from './components/Notice'
 import Calculator from './components/Calculator'
 import Tournament from './components/Tournament'
 import InstallBanner from './install/InstallBanner'
@@ -48,6 +49,7 @@ function PhoneApp() {
 
   return (
     <main className="mx-auto min-h-screen max-w-md bg-emerald-50 p-4 text-slate-900">
+      <Notice />
       <h1 className="mb-3 text-center text-2xl font-bold">Briç Skor Akdeniz</h1>
 
       <InstallBanner />

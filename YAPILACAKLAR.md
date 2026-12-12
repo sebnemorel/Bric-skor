@@ -117,7 +117,17 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [ ] Oturma düzeni: masterpoint'e göre kim nereye (kenar/orta, TBF bilgileriyle) — Mesut abiye sorulacak
 - [ ] "Kategori otomatik tek" — oturma/departaj konusuyla birlikte konuşulacak
 - [ ] MC'de düzeltilen skor hakem paneline de gelsin (ters köprü: MC sonuçlarını nereye yazıyor, bulunmalı)
-- [ ] Uygulama şifreleme / lisans: her kulübe, satılan her kişiye özel şifre
+- [ ] (İLERİDE) Uygulama şifreleme / lisans: her kulübe, satılan her kişiye özel şifre; kulübe özel hakem paneli, lisans süresi, yönetim ekranı — 12 Aralık'ta "daha ilerinin konusu" dendi
+- [x] Bir oyuncu = bir telefon (16_oyuncu_baglama.sql): aynı oyuncuyu ikinci telefon seçemez, bir telefon ikinci oyuncuyu seçemez;
+      hakem "Çiftler ve isimler"den bağlantıyı kaldırır; uygulama sıfırlanınca telefon aynı oyuncuya döner
+- [x] İlk girilen skor geçerli: telefondan kaydedilen skor kilitli (sunucu); ikinci telefona "başka telefondan önce girilmiş" uyarısı; düzeltmeyi hakem yapar
+- [ ] Arayüz yenileme (sonraya): "yeşil + teklif kutusu" denendi (dört renkli simgeler, renkli PAS/X/XX, artı şeklinde deklaran, iri masa numarası,
+      Atkinson Hyperlegible). Şimdilik eski görünüm kaldı; deneme kodu ayrı bir yamada saklı (tasarim-yesil-teklif-kutusu.patch)
+- [ ] **KALICI ÇÖZÜM: telefonda klavye sayfaya ulaşmıyor** (12 Aralık, Tecno telefon, kurulu uygulama): "Kimsiniz?" ve hakem şifresi kutusuna odaklanıyor
+      ama hiçbir tuş olayı gelmiyor (tanı: kd0 bi0 in0, fo1 bl0, çizim≈saniye). İlk denemede yazılıyordu, sonra bozuldu; uygulamayı silip kurmak düzeltmedi,
+      Chrome'da site verilerini silmek düzeltti → telefonda kalan bir kayıt (localStorage / önbellek / service worker / izin) sebep olabilir.
+      Şimdilik: listeden dokunarak seçme + "🔧 Uygulamayı sıfırla" düğmesi. Yapılacak: tekrar olursa öncesinde ne yapıldığını not et (QR okutma/kamera izni,
+      açıkken gelen güncelleme…), aynı telefonda adım adım yeniden üret, sebebi bulup kökten düzelt.
 - [x] Masa QR'ları ve masa kodları (ABCDEF-3) kapatıldı: tek turnuva kodu / tek QR, oyuncu kendini seçer ve masaya yönlendirilir (eski ?masa= linkleri de "Kimsiniz?"e gider)
 - [x] Alt kısımda her zaman "📲 Telefona kur" (kurma adımları + başka telefon için QR)
 - [ ] İLERİDE: masalardan lisans (masterpoint) numarası girme işlemi tekrar gelecek (şimdilik isimleri hakem önceden giriyor)

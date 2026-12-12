@@ -3,7 +3,10 @@
 
 export async function resetApp(): Promise<void> {
   try {
+    // cihaz kimliği kalsın: oyuncu bağlantısı ona bağlı, sıfırlanınca telefon aynı oyuncuya geri döner
+    const keep = localStorage.getItem('bric-skor:device-id')
     localStorage.clear()
+    if (keep) localStorage.setItem('bric-skor:device-id', keep)
   } catch {
     // önemli değil
   }

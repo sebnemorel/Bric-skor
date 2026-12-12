@@ -58,3 +58,12 @@ describe('listeden seçme', () => {
     expect(list[1].partner).toBeUndefined()
   })
 })
+
+describe('oyuncu yeri', () => {
+  it('slot yazılır ve okunur', async () => {
+    const { slotOf, parseSlot } = await import('./myPair')
+    expect(slotOf({ side: 'EW', number: 12 }, 2)).toBe('EW-12-2')
+    expect(parseSlot('EW-12-2')).toEqual({ pair: { side: 'EW', number: 12 }, idx: 2 })
+    expect(parseSlot('XX-1-1')).toBeNull()
+  })
+})
