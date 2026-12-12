@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { cloudEnabled } from './cloud/api'
 import Archive from './components/Archive'
 import { readResultLink } from './cloud/resultLink'
+import { resetApp } from './install/resetApp'
 import Calculator from './components/Calculator'
 import Tournament from './components/Tournament'
 import InstallBanner from './install/InstallBanner'
@@ -81,6 +82,20 @@ function PhoneApp() {
           </a>
         )}
         <p>Sürüm: {__BUILD_TIME__}</p>
+        <button
+          type="button"
+          onClick={() => {
+            if (
+              window.confirm(
+                'Uygulama bu telefonda sıfırlansın mı?\n\nYazı yazılamıyorsa, ekran takılıyorsa ya da eski sürüm görünüyorsa işe yarar. Telefondaki turnuva kaydı silinir; sunucudaki skorlar silinmez, kodla tekrar girersiniz.',
+              )
+            )
+              void resetApp()
+          }}
+          className="mt-3 font-medium text-slate-500 underline"
+        >
+          🔧 Sorun mu var? Uygulamayı sıfırla
+        </button>
       </div>
 
     </main>
