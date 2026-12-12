@@ -50,7 +50,7 @@ export interface PlayerMatch {
   names: string
 }
 
-const noZeros = (s: string) => s.replace(/\D/g, '').replace(/^0+/, '')
+const noZeros = (s: unknown) => String(s ?? '').replace(/\D/g, '').replace(/^0+/, '')
 
 /**
  * Oyuncuyu turnuvanın çift listesinde arar: lisans numarası (tam eşleşme, baştaki sıfırlar önemsiz)
@@ -74,15 +74,15 @@ export function findPlayers(m: Movement, names: PairNames | undefined, query: st
     const info = names[key]
     if (!info) continue
     const [side, n] = key.split('-')
-    const both = [info.player1, info.player2].filter(s => s?.trim()).join(' – ')
+    const both = [info.player1, info.player2].map(x => String(x ?? '').trim()).filter(Boolean).join(' – ')
     const players: [string | undefined, string][] = [
       [info.mp1, info.player1],
       [info.mp2, info.player2],
     ]
     for (const [no, name] of players) {
-      const hit = digits ? Boolean(no) && noZeros(no!) === noZeros(q) : fold(name ?? '').includes(fold(q).replace(/\s+/g, ' '))
+      const hit = digits ? Boolean(no) && noZeros(no) === noZeros(q) : fold(String(name ?? '')).includes(fold(q).replace(/\s+/g, ' '))
       if (hit) {
-        out.push({ pair: { side: side as Side, number: Number(n) }, player: name?.trim() || `Lisans ${no}`, names: both })
+        out.push({ pair: { side: side as Side, number: Number(n) }, player: String(name ?? '').trim() || `Lisans ${no}`, names: both })
         break
       }
     }

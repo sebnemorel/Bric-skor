@@ -26,7 +26,12 @@ export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminCla
   noNames: boolean
 }) {
   const [q, setQ] = useState('')
-  const hits = findPlayers(m, tournament.names, q)
+  let hits: ReturnType<typeof findPlayers> = []
+  try {
+    hits = findPlayers(m, tournament.names, q)
+  } catch {
+    hits = [] // bozuk bir isim kaydı yazmayı engellemesin
+  }
   const digits = /^\d+$/.test(q.trim())
   return (
     <div className="space-y-4">
@@ -47,7 +52,11 @@ export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminCla
             onChange={e => setQ(e.target.value)}
             placeholder="Lisans no ya da ad soyad"
             autoComplete="off"
-            className="h-14 w-full rounded-2xl border border-slate-300 bg-white px-4 text-xl"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="search"
+            type="search"
+            className="h-14 w-full rounded-2xl border border-slate-300 bg-white px-4 text-xl text-slate-900"
           />
           {hits.length > 0 && (
             <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
