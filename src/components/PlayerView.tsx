@@ -1,8 +1,8 @@
 // "Oyuncu" modu: herkes tek QR'ı okutur, kendini bulur; telefon her turda nereye gideceğini ve rakibini gösterir.
 
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { isHowell, type Movement } from '../tournament/movement'
-import { findPlayers, pairCurrentRound, pairSeat, type MyPair } from '../tournament/myPair'
+import { allPlayers, findPlayers, pairCurrentRound, pairSeat, type MyPair, type PlayerMatch } from '../tournament/myPair'
 import { pairLabel, pairNames } from '../tournament/pairs'
 import { formatResult, isArtificial, resultKey } from '../tournament/results'
 import type { Tournament } from '../tournament/storage'
@@ -26,33 +26,29 @@ export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminCla
   noNames: boolean
 }) {
   const [q, setQ] = useState('')
-  // GEÇİCİ tanı: bazı telefonlarda harfler kutuya düşmüyor; hangi olayların geldiğini say
-  const [dbg, setDbg] = useState({ kd: 0, bi: 0, inp: 0, ch: 0, cs: 0, ce: 0, last: '' })
-  const renders = useRef(0)
-  renders.current++
-  const mountedAt = useRef(Date.now())
-  const [, tick] = useState(0)
-  const [fb, setFb] = useState({ fo: 0, bl: 0 })
-  // tanı satırını saniyede bir tazele (kaç çizim oldu görünsün)
-  useEffect(() => {
-    const t = window.setInterval(() => tick(x => x + 1), 1000)
-    return () => window.clearInterval(t)
-  }, [])
-  const bump = (k: 'kd' | 'bi' | 'inp' | 'ch' | 'cs' | 'ce', extra = '') =>
-    setDbg(d => ({ ...d, [k]: d[k] + 1, last: extra || d.last }))
-  let hits: ReturnType<typeof findPlayers> = []
+  const howell = isHowell(m)
+  let hits: PlayerMatch[] = []
+  let everyone: PlayerMatch[] = []
   try {
     hits = findPlayers(m, tournament.names, q)
+    everyone = allPlayers(m, tournament.names)
   } catch {
-    hits = [] // bozuk bir isim kaydı yazmayı engellemesin
+    // bozuk bir isim kaydı ekranı bozmasın
   }
+  const searching = q.trim().length > 0
   const digits = /^\d+$/.test(q.trim())
+  const list = searching ? hits : everyone
+
+  const pick = (h: PlayerMatch) => {
+    if (window.confirm(`${h.player} (${pairLabel(howell, h.pair.side, h.pair.number)}) olarak girilsin mi?`)) onPick(h.pair)
+  }
+
   return (
     <div className="space-y-4">
       <Card className="text-center">
         <div className="text-sm text-slate-500">{tournament.name}</div>
         <div className="text-2xl font-bold">Kimsiniz?</div>
-        <p className="mt-1 text-sm text-slate-500">Lisans numaranızı ya da adınızı yazın. Telefon her turda hangi masaya gideceğinizi gösterir.</p>
+        <p className="mt-1 text-sm text-slate-500">Listeden adınıza dokunun. Telefon her turda hangi masaya gideceğinizi gösterir.</p>
       </Card>
 
       {noNames ? (
@@ -62,67 +58,42 @@ export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminCla
       ) : (
         <>
           <input
-            // Kontrolsüz kutu: bazı telefon klavyelerinde (ör. Samsung) kontrollü kutu harfleri yutabiliyor;
-            // yazılan harf her durumda kutuda kalır, arama input/keyup olaylarından da güncellenir
-            defaultValue={q}
-            onChange={e => {
-              bump('ch')
-              setQ(e.currentTarget.value)
-            }}
-            onInput={e => {
-              bump('inp', `v=${JSON.stringify(e.currentTarget.value)}`)
-              setQ(e.currentTarget.value)
-            }}
-            onKeyDown={e => bump('kd', `key=${e.key} prevented=${e.defaultPrevented}`)}
-            onBeforeInput={e => bump('bi', `bi=${JSON.stringify((e.nativeEvent as InputEvent).data)}`)}
-            onKeyUp={e => setQ(e.currentTarget.value)}
-            onCompositionStart={() => bump('cs')}
-            onFocus={() => setFb(f => ({ ...f, fo: f.fo + 1 }))}
-            onBlur={() => setFb(f => ({ ...f, bl: f.bl + 1 }))}
-            onCompositionEnd={e => {
-              bump('ce')
-              setQ(e.currentTarget.value)
-            }}
-            placeholder="Lisans no ya da ad soyad"
+            value={q}
+            onChange={e => setQ(e.target.value)}
+            placeholder="🔍 Ara: lisans no ya da ad"
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            enterKeyHint="search"
-            type="search"
-            className="h-14 w-full rounded-2xl border border-slate-300 bg-white px-4 text-xl text-slate-900"
+            className="h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-lg text-slate-900"
           />
-          <p className="px-1 font-mono text-[11px] text-slate-400">
-            tanı: kd{dbg.kd} bi{dbg.bi} in{dbg.inp} ch{dbg.ch} cs{dbg.cs} ce{dbg.ce} fo{fb.fo} bl{fb.bl} çizim{renders.current}/
-            {Math.round((Date.now() - mountedAt.current) / 1000)}sn q={JSON.stringify(q)} {dbg.last}
-          </p>
-          {hits.length > 0 && (
+          {list.length > 0 && (
             <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
-              {hits.map(h => (
+              {list.map(h => (
                 <button
-                  key={`${h.pair.side}-${h.pair.number}`}
+                  key={`${h.pair.side}-${h.pair.number}-${h.player}`}
                   type="button"
-                  onClick={() => {
-                    if (window.confirm(`${h.player} (${pairLabel(isHowell(m), h.pair.side, h.pair.number)}) olarak girilsin mi?`)) onPick(h.pair)
-                  }}
+                  onClick={() => pick(h)}
                   className="flex w-full items-center gap-3 border-t border-slate-100 px-4 py-4 text-left first:border-t-0 active:bg-emerald-50"
                 >
-                  <span className="w-16 shrink-0 text-sm font-bold text-slate-500">{pairLabel(isHowell(m), h.pair.side, h.pair.number)}</span>
                   <span className="flex-1">
                     <span className="block text-lg font-semibold">{h.player}</span>
-                    <span className="block text-sm text-slate-500">{h.names}</span>
+                    <span className="block text-sm text-slate-500">
+                      {pairLabel(howell, h.pair.side, h.pair.number)}
+                      {h.partner && <> · eşi: {h.partner}</>}
+                    </span>
                   </span>
                   <span className="text-slate-400">›</span>
                 </button>
               ))}
             </section>
           )}
-          {q.trim().length >= (digits ? 1 : 3) && hits.length === 0 && (
+          {searching && q.trim().length >= (digits ? 1 : 3) && hits.length === 0 && (
             <Card className="text-center text-sm text-slate-600">
-              Bu turnuvada <b>{q.trim()}</b> bulunamadı. Numarayı kontrol edin; listede yoksanız hakeme başvurun.
+              Bu turnuvada <b>{q.trim()}</b> bulunamadı. Listede yoksanız hakeme başvurun.
             </Card>
           )}
-          {q.trim().length > 0 && q.trim().length < 3 && !digits && (
-            <p className="px-1 text-center text-sm text-slate-500">Adınızın en az 3 harfini yazın.</p>
+          {searching && q.trim().length < 3 && !digits && (
+            <p className="px-1 text-center text-sm text-slate-500">Aramak için en az 3 harf yazın.</p>
           )}
         </>
       )}

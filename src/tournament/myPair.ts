@@ -48,6 +48,39 @@ export interface PlayerMatch {
   player: string
   /** çiftin iki oyuncusu */
   names: string
+  /** eşinin adı */
+  partner?: string
+}
+
+/** Hareketteki bütün çiftlerin isim anahtarları ("NS-1", "EW-3"…). */
+function pairKeysOf(m: Movement): string[] {
+  const howell = isHowell(m)
+  const keys = new Set<string>()
+  for (const r of m.rounds)
+    for (const a of r) {
+      keys.add(pairKey('NS', a.ns))
+      if (a.ew !== null) keys.add(pairKey(howell ? 'NS' : 'EW', a.ew))
+      if (a.idleEW) keys.add(pairKey('EW', a.idleEW))
+    }
+  return [...keys].sort()
+}
+
+/** Turnuvadaki bütün oyuncular, ada göre sıralı (listeden dokunarak seçmek için). */
+export function allPlayers(m: Movement, names: PairNames | undefined): PlayerMatch[] {
+  if (!names) return []
+  const out: PlayerMatch[] = []
+  for (const key of pairKeysOf(m)) {
+    const info = names[key]
+    if (!info) continue
+    const [side, n] = key.split('-')
+    const p1 = String(info.player1 ?? '').trim()
+    const p2 = String(info.player2 ?? '').trim()
+    const both = [p1, p2].filter(Boolean).join(' – ')
+    const pair = { side: side as Side, number: Number(n) }
+    if (p1) out.push({ pair, player: p1, names: both, partner: p2 || undefined })
+    if (p2) out.push({ pair, player: p2, names: both, partner: p1 || undefined })
+  }
+  return out.sort((a, b) => a.player.localeCompare(b.player, 'tr'))
 }
 
 const noZeros = (s: unknown) => String(s ?? '').replace(/\D/g, '').replace(/^0+/, '')
@@ -61,16 +94,8 @@ export function findPlayers(m: Movement, names: PairNames | undefined, query: st
   if (!names || q.length === 0) return []
   const digits = /^\d+$/.test(q)
   if (!digits && fold(q).replace(/\s+/g, ' ').length < 3) return []
-  const howell = isHowell(m)
-  const keys = new Set<string>()
-  for (const r of m.rounds)
-    for (const a of r) {
-      keys.add(pairKey('NS', a.ns))
-      if (a.ew !== null) keys.add(pairKey(howell ? 'NS' : 'EW', a.ew))
-      if (a.idleEW) keys.add(pairKey('EW', a.idleEW))
-    }
   const out: PlayerMatch[] = []
-  for (const key of [...keys].sort()) {
+  for (const key of pairKeysOf(m)) {
     const info = names[key]
     if (!info) continue
     const [side, n] = key.split('-')
@@ -82,7 +107,8 @@ export function findPlayers(m: Movement, names: PairNames | undefined, query: st
     for (const [no, name] of players) {
       const hit = digits ? Boolean(no) && noZeros(no) === noZeros(q) : fold(String(name ?? '')).includes(fold(q).replace(/\s+/g, ' '))
       if (hit) {
-        out.push({ pair: { side: side as Side, number: Number(n) }, player: String(name ?? '').trim() || `Lisans ${no}`, names: both })
+        const other = String((name === info.player1 ? info.player2 : info.player1) ?? '').trim()
+        out.push({ pair: { side: side as Side, number: Number(n) }, player: String(name ?? '').trim() || `Lisans ${no}`, names: both, partner: other || undefined })
         break
       }
     }

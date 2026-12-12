@@ -44,3 +44,17 @@ describe('oyuncu modu', () => {
     expect(findPlayers(m, names, 'Ahmet')).toEqual([])
   })
 })
+
+describe('listeden seçme', () => {
+  it('bütün oyuncular ada göre sıralı, eşiyle', async () => {
+    const { allPlayers } = await import('./myPair')
+    const m = createMovement(8, 3, 'mitchell')
+    const list = allPlayers(m, {
+      'NS-1': { player1: 'Şebnem Orel', player2: 'Ergün Ekici' },
+      'EW-2': { player1: 'Mesut Akman', player2: '' },
+    })
+    expect(list.map(x => x.player)).toEqual(['Ergün Ekici', 'Mesut Akman', 'Şebnem Orel'])
+    expect(list[0].partner).toBe('Şebnem Orel')
+    expect(list[1].partner).toBeUndefined()
+  })
+})
