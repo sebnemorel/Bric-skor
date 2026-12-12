@@ -15,10 +15,13 @@ const DIR = { NS: 'Kuzey-Güney', EW: 'Doğu-Batı' } as const
 
 // ---------------- Kimsiniz? ----------------
 
-export function PlayerPicker({ tournament, m, onPick, noNames }: {
+export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminClaim }: {
   tournament: Tournament
   m: Movement
   onPick: (p: MyPair) => void
+  /** yanlış turnuvaya girildiyse çıkış */
+  onLeave: () => void
+  adminClaim?: React.ReactNode
   /** hakem henüz isimleri girmediyse */
   noNames: boolean
 }) {
@@ -72,8 +75,23 @@ export function PlayerPicker({ tournament, m, onPick, noNames }: {
               Bu turnuvada <b>{q.trim()}</b> bulunamadı. Numarayı kontrol edin; listede yoksanız hakeme başvurun.
             </Card>
           )}
+          {q.trim().length > 0 && q.trim().length < 3 && !digits && (
+            <p className="px-1 text-center text-sm text-slate-500">Adınızın en az 3 harfini yazın.</p>
+          )}
         </>
       )}
+
+      {adminClaim}
+
+      <button
+        type="button"
+        className="h-12 w-full rounded-2xl bg-white text-sm font-medium text-red-700 shadow-sm"
+        onClick={() => {
+          if (window.confirm(`"${tournament.name}" turnuvasından çıkılsın mı? Başka bir kodla girebilirsiniz.`)) onLeave()
+        }}
+      >
+        ← Bu turnuvadan çık (yanlış turnuva)
+      </button>
     </div>
   )
 }

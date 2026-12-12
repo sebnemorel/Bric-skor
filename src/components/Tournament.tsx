@@ -1158,7 +1158,16 @@ export default function Tournament() {
   // Bağlı telefon (hakem değil): ne masa ne çift seçildiyse önce "Kimsiniz?" — turnuvada adı olan oyuncu kendini seçer
   const unbound = tableLocked && !tournament.myTable && !tournament.myPair
   if ((unbound && (view.kind === 'round' || view.kind === 'table' || view.kind === 'pickPlayer')) || (view.kind === 'pickPlayer' && !tableLocked)) {
-    return <PlayerPicker tournament={tournament} m={m} onPick={setMyPair} noNames={!hasAnyNames(tournament.names)} />
+    return (
+      <PlayerPicker
+        tournament={tournament}
+        m={m}
+        onPick={setMyPair}
+        noNames={!hasAnyNames(tournament.names)}
+        onLeave={() => replace(null)}
+        adminClaim={tableLocked && tournament.cloud ? <AdminClaim code={tournament.cloud.code} onClaim={claimAdmin} /> : undefined}
+      />
+    )
   }
 
   // bağlı telefon masa değiştiremez (hakem şifresi girilince açılır): masa seçimi sadece ilk seferde
