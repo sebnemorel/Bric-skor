@@ -1,6 +1,6 @@
 // "Oyuncu" modu: herkes tek QR'ı okutur, kendini bulur; telefon her turda nereye gideceğini ve rakibini gösterir.
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { isHowell, type Movement } from '../tournament/movement'
 import { findPlayers, pairCurrentRound, pairSeat, type MyPair } from '../tournament/myPair'
 import { pairLabel, pairNames } from '../tournament/pairs'
@@ -28,6 +28,16 @@ export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminCla
   const [q, setQ] = useState('')
   // GEÇİCİ tanı: bazı telefonlarda harfler kutuya düşmüyor; hangi olayların geldiğini say
   const [dbg, setDbg] = useState({ kd: 0, bi: 0, inp: 0, ch: 0, cs: 0, ce: 0, last: '' })
+  const renders = useRef(0)
+  renders.current++
+  const mountedAt = useRef(Date.now())
+  const [, tick] = useState(0)
+  const [fb, setFb] = useState({ fo: 0, bl: 0 })
+  // tanı satırını saniyede bir tazele (kaç çizim oldu görünsün)
+  useEffect(() => {
+    const t = window.setInterval(() => tick(x => x + 1), 1000)
+    return () => window.clearInterval(t)
+  }, [])
   const bump = (k: 'kd' | 'bi' | 'inp' | 'ch' | 'cs' | 'ce', extra = '') =>
     setDbg(d => ({ ...d, [k]: d[k] + 1, last: extra || d.last }))
   let hits: ReturnType<typeof findPlayers> = []
@@ -67,6 +77,8 @@ export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminCla
             onBeforeInput={e => bump('bi', `bi=${JSON.stringify((e.nativeEvent as InputEvent).data)}`)}
             onKeyUp={e => setQ(e.currentTarget.value)}
             onCompositionStart={() => bump('cs')}
+            onFocus={() => setFb(f => ({ ...f, fo: f.fo + 1 }))}
+            onBlur={() => setFb(f => ({ ...f, bl: f.bl + 1 }))}
             onCompositionEnd={e => {
               bump('ce')
               setQ(e.currentTarget.value)
@@ -80,7 +92,8 @@ export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminCla
             className="h-14 w-full rounded-2xl border border-slate-300 bg-white px-4 text-xl text-slate-900"
           />
           <p className="px-1 font-mono text-[11px] text-slate-400">
-            tanı: kd{dbg.kd} bi{dbg.bi} in{dbg.inp} ch{dbg.ch} cs{dbg.cs} ce{dbg.ce} q={JSON.stringify(q)} {dbg.last}
+            tanı: kd{dbg.kd} bi{dbg.bi} in{dbg.inp} ch{dbg.ch} cs{dbg.cs} ce{dbg.ce} fo{fb.fo} bl{fb.bl} çizim{renders.current}/
+            {Math.round((Date.now() - mountedAt.current) / 1000)}sn q={JSON.stringify(q)} {dbg.last}
           </p>
           {hits.length > 0 && (
             <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
