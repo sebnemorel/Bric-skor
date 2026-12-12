@@ -26,6 +26,10 @@ export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminCla
   noNames: boolean
 }) {
   const [q, setQ] = useState('')
+  // GEÇİCİ tanı: bazı telefonlarda harfler kutuya düşmüyor; hangi olayların geldiğini say
+  const [dbg, setDbg] = useState({ kd: 0, bi: 0, inp: 0, ch: 0, cs: 0, ce: 0, last: '' })
+  const bump = (k: 'kd' | 'bi' | 'inp' | 'ch' | 'cs' | 'ce', extra = '') =>
+    setDbg(d => ({ ...d, [k]: d[k] + 1, last: extra || d.last }))
   let hits: ReturnType<typeof findPlayers> = []
   try {
     hits = findPlayers(m, tournament.names, q)
@@ -51,10 +55,22 @@ export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminCla
             // Kontrolsüz kutu: bazı telefon klavyelerinde (ör. Samsung) kontrollü kutu harfleri yutabiliyor;
             // yazılan harf her durumda kutuda kalır, arama input/keyup olaylarından da güncellenir
             defaultValue={q}
-            onChange={e => setQ(e.currentTarget.value)}
-            onInput={e => setQ(e.currentTarget.value)}
+            onChange={e => {
+              bump('ch')
+              setQ(e.currentTarget.value)
+            }}
+            onInput={e => {
+              bump('inp', `v=${JSON.stringify(e.currentTarget.value)}`)
+              setQ(e.currentTarget.value)
+            }}
+            onKeyDown={e => bump('kd', `key=${e.key} prevented=${e.defaultPrevented}`)}
+            onBeforeInput={e => bump('bi', `bi=${JSON.stringify((e.nativeEvent as InputEvent).data)}`)}
             onKeyUp={e => setQ(e.currentTarget.value)}
-            onCompositionEnd={e => setQ(e.currentTarget.value)}
+            onCompositionStart={() => bump('cs')}
+            onCompositionEnd={e => {
+              bump('ce')
+              setQ(e.currentTarget.value)
+            }}
             placeholder="Lisans no ya da ad soyad"
             autoComplete="off"
             autoCorrect="off"
@@ -63,6 +79,9 @@ export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminCla
             type="search"
             className="h-14 w-full rounded-2xl border border-slate-300 bg-white px-4 text-xl text-slate-900"
           />
+          <p className="px-1 font-mono text-[11px] text-slate-400">
+            tanı: kd{dbg.kd} bi{dbg.bi} in{dbg.inp} ch{dbg.ch} cs{dbg.cs} ce{dbg.ce} q={JSON.stringify(q)} {dbg.last}
+          </p>
           {hits.length > 0 && (
             <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
               {hits.map(h => (
