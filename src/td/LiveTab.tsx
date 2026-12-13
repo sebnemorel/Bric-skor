@@ -10,7 +10,7 @@ import ScoringToggle from '../components/ScoringToggle'
 import { combinedStandings, computeStandings, signedImps, type ScoringMode, type Standing } from '../tournament/standings'
 import { useTimer } from '../timer/useTimer'
 import TimerControl from './TimerControl'
-import { hasBye, openBigScreen, type TdTournament } from './tdStorage'
+import { FIX_DAYS, hasBye, openBigScreen, type TdTournament } from './tdStorage'
 import ByeCard from './ByeCard'
 import { sameBye, useBye } from '../cloud/useBye'
 import type { ByeInfo } from '../tournament/movement'
@@ -164,6 +164,8 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
   const [copied, setCopied] = useState(false)
   const [mode, setMode] = useState<ScoringMode>(td.movementData?.scoring === 'mp' ? 'mp' : 'imp') // varsayılan: IMP
   const finished = Boolean(td.finished)
+  // bittikten sonra da hakem 7 gün boyunca skor düzeltebilir (telefonlar kilitli)
+  const [canFix] = useState(() => Date.now() - td.createdAt < FIX_DAYS * 864e5)
 
   if (editBoard !== null) {
     return (
@@ -234,7 +236,7 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
               {copied ? '✓ Kopyalandı' : '🔗 Sonuç linki'}
             </button>
             {finished ? (
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium">🏁 Bitirildi · skorlar kilitli</span>
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium">🏁 Bitirildi · telefonlar kilitli</span>
             ) : (
               <button
                 type="button"
@@ -274,14 +276,16 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
 
           {hasBye(td) && !finished && <ByeCard td={td} names={names} currentRound={timer?.round ?? null} onBye={onBye} />}
 
-          <ProgressGrid m={m} results={results} currentRound={timer?.round ?? null} openBoard={setEditBoard} />
+          <ProgressGrid m={m} results={results} currentRound={timer?.round ?? null} openBoard={b => canFix && setEditBoard(b)} />
 
           <section className="rounded-2xl bg-white p-4 shadow-sm">
             <h2 className="text-lg font-bold">Board sonuçları ve düzeltme</h2>
             <p className="mb-3 text-sm text-slate-500">
-              {finished
-                ? 'Turnuva bitti: skorlar sadece Arşiv\'den kulüp yöneticisi parolasıyla düzeltilebilir.'
-                : 'Bir boarda tıkla: bütün masaların sonuçlarını gör, gerekirse düzelt ya da sil.'}
+              {!finished
+                ? 'Bir boarda tıkla: bütün masaların sonuçlarını gör, gerekirse düzelt ya da sil.'
+                : canFix
+                  ? 'Turnuva bitti, telefonlar kilitli. Hakem kuruluştan sonraki 7 gün boyunca buradan düzeltebilir; düzeltince sonuç linki ve çıktılar da güncellenir.'
+                  : 'Turnuva 7 günden eski: skorlar sadece Arşiv\'den kulüp yöneticisi parolasıyla düzeltilebilir.'}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {allBoards.map(b => {
@@ -290,7 +294,7 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
                   <button
                     key={b}
                     type="button"
-                    disabled={finished}
+                    disabled={!canFix}
                     onClick={() => setEditBoard(b)}
                     className="h-10 min-w-10 rounded-lg bg-slate-100 px-2 font-semibold hover:bg-emerald-100 disabled:opacity-50"
                     title={`${n} sonuç`}

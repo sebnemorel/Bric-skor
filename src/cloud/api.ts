@@ -154,7 +154,7 @@ export function newHakemCode(): string {
 }
 
 export type OpenResult =
-  | { status: 'ok'; secret: 'new' | 'pin'; tournament: CloudTournament & { createdAt: string } }
+  | { status: 'ok'; secret: 'new' | 'pin'; tournament: CloudTournament & { createdAt: string; finishedAt?: string | null } }
   | { status: 'wrong' | 'locked' | 'unconfigured' | 'closed' | 'need_pin' | 'wrong_pin' | 'pin_locked' | 'bad_secret' }
 
 /** Hakem: başka cihazda kurulmuş açık turnuvayı kulüp hakem şifresiyle bu cihazda açar. */

@@ -71,6 +71,9 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [x] Vize listesi: .xlsx yanında web'den inen HTML ".xls", .csv/.txt de yükleniyor; gerçek eski .xls için "Farklı Kaydet → .xlsx" mesajı (13 Aralık, Mesut abinin hatası)
 - [x] Telefondan kurulan turnuvayı bilgisayardaki hakem panelinde açma: "Açık turnuvayı bu cihazda aç" (kulüp hakem şifresi; PIN'i olan turnuvada PIN, yoksa üretilen "hakem kodu") — 13 Aralık, SQL 18
 - [x] Turnuvayı bilgisayarda açarken "Kodla aç" (birden çok açık turnuva varken; Mesut abinin önerisi, 13 Aralık)
+- [x] Turnuva bittikten sonra hakem 7 gün boyunca skor düzeltebilir (telefonlar kilitli kalır); bitmiş turnuva da 7 gün içinde başka cihazda açılabilir — 13 Aralık, Mesut abi "ertesi gün skor düzeltip tekrar sonuç alıyoruz", SQL 19
+- [ ] Bitmiş turnuvada çift isimlerini de hakem düzeltebilsin (masterpoint için isimler önemli) — şu an sadece skorlar
+- [ ] (BEKLENİYOR) Masterpoint sonuç dosyası: Magic Contest "Report contest → Master points and rating" federasyona giden dosya gibi; kulüpte hangisi seçiliyor, Mesut abi bakacak. Örnek dosya gelince "Çıktılar"a aynı biçimde ekle
 - [ ] (KARAR BEKLİYOR) Vize listesini sunucuya koymak: Mesut abi "kişisel veri sayılmaz" diyor. Yapılırsa listenin tamamı herkese açık olmasın; sadece tek numara soran fonksiyon (numara → isim, kategori, puan)
 - [ ] Federasyonun indirdiği CSV vize dosyasıyla gerçek deneme (başlık adlarını doğrula)
 - [ ] (SONRA) Tek turlu (sabit masa) turnuvada ara: saat durur, "Ara" geri sayımı çıkar, ara bitince tur kaldığı yerden devam eder — şu an ara sadece turlar arasında (13 Aralık)

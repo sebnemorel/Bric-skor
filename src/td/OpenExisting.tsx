@@ -1,13 +1,13 @@
 // Hakem paneli · başka cihazda (ör. telefonda) kurulmuş açık turnuvayı bu bilgisayarda açmak.
 import { useEffect, useState } from 'react'
 import { joinTournament, listArchive, newHakemCode, tdOpenTournament, type ArchiveEntry } from '../cloud/api'
-import type { TdTournament } from './tdStorage'
+import { FIX_DAYS, type TdTournament } from './tdStorage'
 
 const MSG: Record<string, string> = {
   wrong: 'Hakem şifresi kabul edilmedi. Çıkış yapıp tekrar giriş yapın.',
   locked: 'Çok fazla yanlış deneme: hakem girişi kilitlendi.',
   unconfigured: 'Kulüp hakem şifresi ayarlanmamış.',
-  closed: 'Bu turnuva bitmiş ya da 24 saati dolmuş; sadece arşivden görülebilir.',
+  closed: 'Bu turnuva 7 günden eski; düzeltme sadece Arşiv\'den kulüp yöneticisi parolasıyla yapılır.',
   wrong_pin: 'Hakem kodu / PIN yanlış.',
   pin_locked: 'Bu turnuvada çok fazla yanlış PIN denendi; kilitlendi.',
   bad_secret: 'Beklenmeyen hata, tekrar deneyin.',
@@ -30,10 +30,6 @@ export default function OpenExisting({ password, onOpened }: { password: string;
         setMsg('Bu kodla turnuva bulunamadı.')
         return
       }
-      if (t.finishedAt) {
-        setMsg(MSG.closed)
-        return
-      }
       const e: ArchiveEntry = {
         id: t.id,
         name: t.name,
@@ -42,7 +38,7 @@ export default function OpenExisting({ password, onOpened }: { password: string;
         boardsPerRound: t.boardsPerRound,
         movement: t.movement ?? null,
         createdAt: new Date().toISOString(),
-        finishedAt: null,
+        finishedAt: t.finishedAt ?? null,
       }
       setList(l => [e, ...(l ?? []).filter(x => x.id !== e.id)])
       void open(e, null)
@@ -53,7 +49,8 @@ export default function OpenExisting({ password, onOpened }: { password: string;
 
   useEffect(() => {
     listArchive()
-      .then(all => setList(all.filter(e => !e.finishedAt)))
+      // açık turnuvalar + son 7 günde bitenler (düzeltme için)
+      .then(all => setList(all.filter(e => !e.finishedAt || Date.now() - Date.parse(e.createdAt) < FIX_DAYS * 864e5)))
       .catch(e => setMsg((e as Error).message))
   }, [])
 
@@ -86,6 +83,7 @@ export default function OpenExisting({ password, onOpened }: { password: string;
         ...(t.bye ? { bye: t.bye } : {}),
         createdAt: Date.parse(t.createdAt) || Date.now(),
         hakemCode: secret,
+        ...(t.finishedAt ? { finished: true } : {}),
       })
     } catch (err) {
       setMsg((err as Error).message)
@@ -97,8 +95,8 @@ export default function OpenExisting({ password, onOpened }: { password: string;
   return (
     <section className="space-y-3 rounded-2xl bg-white p-5 shadow-sm">
       <div>
-        <h2 className="text-lg font-bold">Açık turnuvayı bu cihazda aç</h2>
-        <p className="text-sm text-slate-500">Telefondan ya da başka bir bilgisayardan kurulmuş turnuvayı burada hakem olarak yönetin.</p>
+        <h2 className="text-lg font-bold">Turnuvayı bu cihazda aç</h2>
+        <p className="text-sm text-slate-500">Telefondan ya da başka bir bilgisayardan kurulmuş turnuvayı burada hakem olarak yönetin. Son 7 günde biten turnuvalar da skor düzeltmek için açılabilir.</p>
       </div>
       <form
         className="flex flex-wrap items-center gap-2"
@@ -126,7 +124,10 @@ export default function OpenExisting({ password, onOpened }: { password: string;
           <li key={e.id} className="py-3">
             <div className="flex flex-wrap items-center gap-3">
               <div className="min-w-0 flex-1">
-                <div className="font-semibold">{e.name}</div>
+                <div className="font-semibold">
+                  {e.name}
+                  {e.finishedAt && <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">🏁 bitti · düzeltme için</span>}
+                </div>
                 <div className="text-sm text-slate-500">
                   {e.date} · {e.pairCount} çift · kuruluş {new Date(e.createdAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
                 </div>

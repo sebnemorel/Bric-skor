@@ -20,6 +20,9 @@ export interface TdTournament {
   hakemCode?: string
 }
 
+/** Turnuva kurulduktan sonra hakemin skor düzeltebildiği süre (sunucuda da aynı: SQL 19). */
+export const FIX_DAYS = 7
+
 const KEY = 'bric-skor:td'
 
 /** Masa QR'ının bağlantısı: okutan telefon bu turnuvaya ve bu masaya bağlanır. */
