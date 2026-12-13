@@ -41,3 +41,28 @@ export function useTimer(tournamentId: string | undefined) {
 
   return { timer, now, setLocal: setTimerState }
 }
+
+/** Hakemin başlattığı tur (süre yoksa null). Saniye saymaz; sadece tur değişince yeniden çizer. */
+export function useTimerRound(tournamentId: string | undefined): number | null {
+  const [round, setRound] = useState<number | null>(null)
+  useEffect(() => {
+    if (!tournamentId || !cloudEnabled) return
+    let cancelled = false
+    const load = () =>
+      getTimer(tournamentId)
+        .then(r => !cancelled && setRound(r.timer ? fromServer(r.timer, 0).round : null))
+        .catch(() => {
+          // süre özelliği yoksa tur skorlardan tahmin edilir
+        })
+    void load()
+    const stop = subscribeTimer(tournamentId, row => setRound(fromServer(row, 0).round))
+    const onVisible = () => document.visibilityState === 'visible' && void load()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      cancelled = true
+      stop()
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [tournamentId])
+  return round
+}

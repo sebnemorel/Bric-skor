@@ -230,7 +230,7 @@ export async function setTimer(
 /** Süre değişikliklerini canlı dinler. */
 export function subscribeTimer(tournamentId: string, onChange: (row: TimerRow) => void): () => void {
   const channel: RealtimeChannel = db()
-    .channel(`timer:${tournamentId}`)
+    .channel(`timer:${tournamentId}:${Math.random().toString(36).slice(2, 8)}`) // aynı turnuvayı iki yer dinleyebilir
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'timers', filter: `tournament_id=eq.${tournamentId}` },
@@ -263,7 +263,7 @@ export async function setBye(tournamentId: string, secret: string, bye: { side: 
 /** Eksik çift değişikliklerini canlı dinler. */
 export function subscribeBye(tournamentId: string, onChange: (bye: ByeInfo) => void): () => void {
   const channel: RealtimeChannel = db()
-    .channel(`bye:${tournamentId}`)
+    .channel(`bye:${tournamentId}:${Math.random().toString(36).slice(2, 8)}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'byes', filter: `tournament_id=eq.${tournamentId}` }, payload => {
       if (payload.eventType === 'DELETE') return
       const r = payload.new as { side: 'NS' | 'EW'; arrived: number | null }
@@ -391,7 +391,7 @@ export function subscribeResults(
   onPair?: (c: RemotePairChange) => void,
 ): () => void {
   const channel: RealtimeChannel = db()
-    .channel(`results:${tournamentId}`)
+    .channel(`results:${tournamentId}:${Math.random().toString(36).slice(2, 8)}`)
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'results', filter: `tournament_id=eq.${tournamentId}` },

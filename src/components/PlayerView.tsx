@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { claimPlayer, myClaim } from '../cloud/api'
 import { isHowell, type Movement } from '../tournament/movement'
+import { roundDone } from '../tournament/myTable'
+import { useTimerRound } from '../timer/useTimer'
 import { allPlayers, findPlayers, pairCurrentRound, pairSeat, parseSlot, slotOf, type MyPair, type PlayerMatch } from '../tournament/myPair'
 import { pairLabel, pairNames } from '../tournament/pairs'
 import { formatResult, isArtificial, resultKey } from '../tournament/results'
@@ -175,10 +177,27 @@ export function PlayerView({ tournament, m, me, openBoard, openStandings, onLeav
   adminClaim?: React.ReactNode
 }) {
   const howell = isHowell(m)
+  const total = m.rounds.length
+  // Şu anki tur: hakem süreyi başlattıysa onun turu (herkes aynı anda masa değiştirir);
+  // yoksa çiftin skoru eksik ilk turu.
+  const timerRound = useTimerRound(tournament.cloud?.id)
   const auto = pairCurrentRound(m, tournament.results, me)
-  const [manual, setManual] = useState<number | null>(null)
-  const round = manual ?? auto ?? m.rounds.length
+  const live = timerRound ? Math.min(Math.max(timerRound, 1), total) : (auto ?? total)
+  // elle seçilen tur, seçildiği andaki canlı tura bağlı; hakem yeni turu
+  // başlatınca seçim kendiliğinden düşer ve ekran yeni masaya geçer
+  const [pick, setPick] = useState<{ round: number; at: number } | null>(null)
+  const manual = pick && pick.at === live ? pick.round : null
+  const setManual = (r: number | null) => setPick(r === null ? null : { round: r, at: live })
+  const round = manual ?? live
   const finished = auto === null
+  /** Sadece şu anki tur ve oynanmış turlar girilebilir; ileri turlara skor girilmez. */
+  const canEnter = round <= live
+  // geçmiş turlarda eksik kalan skorlar (çiftin o turdaki masası)
+  const missingRounds: { r: number; table: number }[] = []
+  for (let r = 1; r < live; r++) {
+    const ps = pairSeat(m, r, me)
+    if (ps && ps.opponent !== null && !roundDone(m, tournament.results, r, ps.table)) missingRounds.push({ r, table: ps.table })
+  }
   const s = pairSeat(m, round, me)
   const prev = round > 1 ? pairSeat(m, round - 1, me) : null
   const next = round < m.rounds.length ? pairSeat(m, round + 1, me) : null
@@ -208,14 +227,27 @@ export function PlayerView({ tournament, m, me, openBoard, openStandings, onLeav
           </div>
           <RoundButton disabled={round >= m.rounds.length} onClick={() => setManual(round + 1)}>+</RoundButton>
         </div>
-        {manual !== null && manual !== auto && (
+        {manual !== null && manual !== live && (
           <button type="button" onClick={() => setManual(null)} className="mt-2 text-sm font-medium text-emerald-800">
-            {finished ? 'Son tura dön' : `Şu anki tura dön (Tur ${auto})`}
+            Şu anki tura dön (Tur {live})
           </button>
         )}
       </Card>
 
-      {finished && manual === null ? (
+      {missingRounds
+        .filter(x => x.r !== round)
+        .map(x => (
+          <button
+            key={x.r}
+            type="button"
+            onClick={() => setManual(x.r)}
+            className="w-full rounded-2xl bg-amber-50 p-3 text-left text-sm text-amber-900 ring-1 ring-amber-200"
+          >
+            ⚠️ <b>{x.r}. turda</b> (Masa {x.table}) girilmemiş skor var. Girmek için dokunun.
+          </button>
+        ))}
+
+      {finished && manual === null && round >= total ? (
         <Card className="space-y-3 text-center">
           <div className="text-4xl">🎉</div>
           <div className="text-lg font-bold">Bütün turlarınız bitti</div>
@@ -232,7 +264,7 @@ export function PlayerView({ tournament, m, me, openBoard, openStandings, onLeav
       ) : (
         <>
           <Card className="space-y-3 border-2 border-emerald-600">
-            {prev && prev.table !== s.table && round === auto && (
+            {prev && prev.table !== s.table && round === live && manual === null && (
               <div className="rounded-xl bg-emerald-50 p-2 text-center font-semibold text-emerald-900">🚶 Masa {dative(s.table)} geçin</div>
             )}
             <div className="flex items-center justify-between gap-3">
@@ -261,7 +293,8 @@ export function PlayerView({ tournament, m, me, openBoard, openStandings, onLeav
                 <button
                   key={b}
                   type="button"
-                  onClick={() => openBoard(round, s.table, b)}
+                  disabled={!canEnter}
+                  onClick={() => canEnter && openBoard(round, s.table, b)}
                   className="flex w-full items-center justify-between border-t border-slate-100 px-4 py-4 text-left first:border-t-0 active:bg-emerald-50"
                 >
                   <div className="text-lg font-bold">Board {b}</div>
@@ -270,8 +303,10 @@ export function PlayerView({ tournament, m, me, openBoard, openStandings, onLeav
                       <div className="font-medium">{formatResult(r)}</div>
                       {!isArtificial(r) && <div className="text-sm text-slate-500">K-G {signed(r.nsScore)}</div>}
                     </div>
-                  ) : (
+                  ) : canEnter ? (
                     <span className="rounded-full bg-emerald-700 px-4 py-1.5 text-sm font-semibold text-white">Gir</span>
+                  ) : (
+                    <span className="text-sm text-slate-400">henüz değil</span>
                   )}
                 </button>
               )
