@@ -300,6 +300,13 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
 
           {hasBye(td) && !finished && <ByeCard td={td} names={names} currentRound={timer?.round ?? null} onBye={onBye} />}
 
+          {td.mc && mcPages.length === 0 && done > 0 && (
+            <p className="rounded-2xl border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-900">
+              🎩 Magic Contest puanları henüz gelmedi. Magic Contest'te turnuva başında <b>bir kez</b>:{' '}
+              <b>Result menu → Current standing → Create current standing → OK</b>. Köprü açıksa puanlar birkaç saniyede gelir.
+            </p>
+          )}
+
           {mcPages.length > 0 && (
             <McResultsCard
               pages={mcPages}

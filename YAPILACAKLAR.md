@@ -10,7 +10,9 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
 - [x] **MC → uygulama, aşama 1 (yapıldı, gerçek MC ile denenecek):** köprü Outbox'taki `magiccontest-N.htm` board
       sayfalarını (sadece o turnuvanınkileri) gönderiyor; sıralama her yerde MC'nin puanlarından, "🎩 Magic Contest'ten · 18:15"
       göstergesiyle; MC'de farklı olan skorlar hakem panelinde kırmızı. SQL `20_mc_sonuclari.sql`.
-- [ ] **MC → uygulama, aşama 2:** köprü MC'de düzeltilen / silinen / elle girilen skorları uygulamadaki skorlara da yazsın
+- [ ] **MC → uygulama, aşama 2 (onay bekliyor):** MC'de farklı olan skor hakem paneli açıkken uygulamaya otomatik yazılsın
+      (MC kazanır; MC'de silinen skor silinmez, sadece gösterilir). Köprü MC'den gelen düzeltmeye "MC'de silin" demesin.
+      Ayrıca köprü MC'de düzeltilen / silinen / elle girilen skorları uygulamadaki skorlara da yazsın
       (board ayrıntıları ve sonuç linkindeki board tabloları da MC'ninki olsun):
   - MC'de sonradan girilen / değiştirilen isimler ve masterpoint numaraları (PlayerNumbers / PlayerNames)
   - hakem kararları (yapay skor, ceza), hareket değişiklikleri (geç gelen çift, masa ekleme)
@@ -21,6 +23,15 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
 - [ ] Bitmiş turnuvada hakem çift isimlerini de düzeltebilsin (masterpoint için isimler önemli) — şu an sadece skorlar
 - [ ] Appendix Mitchell (MC: Skip Mitchell with a 1.5-/2-table appendix) ve 3/4 Howell — MC'den .bws ya da hareket dosyaları
       gerekiyor (Mesut abinin arkadaşı MC hareket dosyalarını gönderecek)
+
+## ❓ Sorulacaklar / denenecekler
+
+- [ ] Magic Contest'te "Create current standing" bir kez yapılınca **açık kalıyor mu?** Denenecek: (1) skor değiştirip
+      board değiştirince Outbox'taki sayfalar kendiliğinden güncelleniyor mu, (2) Magic Contest kapatılıp açılınca hâlâ
+      güncelliyor mu, yoksa her açılışta tekrar mı gerekiyor. Mesut abiye: kalıcı açık tutan bir ayar biliyor mu?
+      (Şimdilik köprü penceresi ve hakem paneli hatırlatıyor.)
+- [ ] **Onay bekliyor:** MC'de değişen skor uygulamaya otomatik yazılsın (hakem paneli açıkken; MC kazanır; köprü bunun için
+      "MC'de silin" uyarısı vermesin)
 
 ## 🟡 Turnuva günü kolaylıkları
 
@@ -77,7 +88,7 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
 
 - Push'tan sonra Vercel'de yeni kurulum görünmezse: `git commit --allow-empty -m "Vercel'i tetikle"` + `git push`.
 - Supabase ücretsiz planda 1 hafta kullanılmayan proje uyutulur; panelden tek tıkla uyandırılır.
-- SQL dosyaları sırayla çalıştırılır (en son: 19_hakem_bitince_duzeltme.sql); hepsi tekrar çalıştırılınca zararsız.
+- SQL dosyaları sırayla çalıştırılır (en son: 20_mc_sonuclari.sql); hepsi tekrar çalıştırılınca zararsız.
 - Ana şifre WhatsApp'ta paylaşıldı ve tahmini kolay → uygun bir zamanda Supabase'de SQL ile güçlüsüyle değiştir.
 - Turnuva günü MC sırası: önce MC'de Enter results + Bridgemate ☑ (BMPro.exe sorulursa İptal, BCS uyarısına Evet),
   sonra hakem panelinden köprüyü indir ve **en son indirilen** kopru.cmd'yi çalıştır. .bws'yi OneDrive dışında tutmak daha güvenli.

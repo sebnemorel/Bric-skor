@@ -190,6 +190,8 @@ $outboxDirs = @(
 $mcSent = @{}     # dosya → gönderilen tablonun imzası
 $mcSeen = @{}     # dosya → son okunan değiştirilme zamanı
 $mcWarned = @{}
+$mcMatched = $false   # bu turnuvanın sayfası en az bir kez bulundu mu
+$mcRemindAt = [datetime]::MinValue
 $cp1254 = [Text.Encoding]::GetEncoding(1254)
 $rx = [Text.RegularExpressions.RegexOptions]'IgnoreCase, Singleline'
 function Meta([string]$html, [string]$name) {
@@ -225,6 +227,10 @@ function Sync-McPages {
         }
         continue
       }
+      if (-not $script:mcMatched) {
+        $script:mcMatched = $true
+        Say "Magic Contest'in sıralama sayfaları bulundu: board değiştirdikçe güncellenip uygulamaya gönderilecek." 'Green'
+      }
       $board = [int]$boardM.Groups[1].Value
       $table = $tableM.Groups[1].Value
       $sig = '{0}|{1}' -f $created, $table.GetHashCode()
@@ -254,11 +260,21 @@ function Sync-McPages {
     }
   }
 }
+
+# Sayfalar hiç yoksa hakeme hatırlat (turnuva başında bir kez yapılması yeterli)
+function Remind-Mc {
+  if (-not $mcEnabled -or $script:mcMatched) { return }
+  if (((Get-Date) - $script:mcRemindAt).TotalMinutes -lt 5) { return }
+  $script:mcRemindAt = Get-Date
+  Say "HATIRLATMA: Magic Contest'te turnuva başında BİR KEZ şunu yapın: Result menu → Current standing → Create current standing → OK" 'Yellow'
+  Say "   (Pencerede 'Do not show this message again' kutusunu işaretleyin.) Sonra board değiştirdikçe Magic Contest puanları uygulamaya gelir." 'Yellow'
+}
 if ($mcEnabled) {
   $found = @($outboxDirs | Where-Object { Test-Path $_ })
   if ($found.Count -gt 0) { Say ("Magic Contest sonuçları izleniyor: {0}" -f $found[0]) 'Green' }
   else { Say "Magic Contest Outbox klasörü henüz yok; Magic Contest'te sıralama yazdırılınca izlenecek." 'DarkYellow' }
-  Say "   Magic Contest'te Result → Current standing → Board result'ları yazdırdıkça puanlar uygulamaya gelir." 'Gray'
+  try { Sync-McPages } catch { }
+  Remind-Mc
 } else {
   Say "Bu köprüde hakem kodu yok: Magic Contest sonuçları uygulamaya gönderilmeyecek (hakem panelinden yeniden indirin)." 'DarkYellow'
 }
@@ -326,5 +342,6 @@ while ($true) {
     Say ("Hata: {0} (tekrar denenecek)" -f $_.Exception.Message) 'Red'
   }
   try { Sync-McPages } catch { Say ("Magic Contest sayfaları: {0} (tekrar denenecek)" -f $_.Exception.Message) 'Red' }
+  Remind-Mc
   Start-Sleep -Seconds $PollSeconds
 }
