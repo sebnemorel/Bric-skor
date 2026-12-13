@@ -120,7 +120,18 @@ function StandingList({ title, list, side, howell, names, mode }: {
                 <span className="font-semibold">{pairLabel(howell, side, s.pair)}</span>{' '}
                 <span className="text-slate-600">{pairNames(names, nameSide(howell, side), s.pair)}</span>
               </td>
-              <td className="py-1.5 text-right font-semibold tabular-nums">{s.top === 0 ? '' : mode === 'imp' ? `${signedImps(s.imps)} IMP` : `%${s.percent.toFixed(1)}`}</td>
+              <td className="py-1.5 text-right font-semibold tabular-nums">{s.top === 0 ? (
+                  ''
+                ) : mode === 'imp' ? (
+                  `${signedImps(s.imps)} IMP`
+                ) : (
+                  <>
+                    <span className="mr-2 font-normal text-slate-500">
+                      {s.mp}/{s.top} MP
+                    </span>
+                    %{s.percent.toFixed(1)}
+                  </>
+                )}</td>
             </tr>
           ))}
         </tbody>

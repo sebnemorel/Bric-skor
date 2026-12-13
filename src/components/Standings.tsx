@@ -195,7 +195,7 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
       <p className="px-1 text-xs text-slate-500">
         {imp
           ? 'IMP: her boardda K-G skorlarının ortalaması (datum; 5+ masada en yüksek ve en düşük hariç) alınır, skorunun datumdan farkı IMP tablosuyla puana çevrilir. Sıralama toplam IMP’ye göredir.'
-          : 'Yüzde: her boardda geçtiğin her skor için 2, eşit olduğun her skor için 1 puan alırsın. Yüzde = toplam puan / alınabilecek en yüksek puan.'}{' '}
+          : 'MP (matchpoint): her boardda geçtiğin her skor için 2, eşit olduğun her skor için 1 puan alırsın. Yüzde = toplam MP / alınabilecek en yüksek MP; sıralama yüzdeye göredir.'}{' '}
         {howell ? 'Howell’de tüm çiftler tek listede sıralanır.' : 'K-G ve D-B ayrı sıralanır.'}
       </p>
     </div>
