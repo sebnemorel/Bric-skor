@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react'
 import type { Movement } from '../tournament/movement'
 import { CATEGORIES, pairCategories, pairNames, type Category } from '../tournament/pairs'
 import { formatResult, isArtificial } from '../tournament/results'
-import { combinedStandings, computeStandings, rankSubset, signedImps, type ScoringMode } from '../tournament/standings'
+import { rankSubset, signedImps, type ScoringMode } from '../tournament/standings'
+import { standingsFor } from '../tournament/standingsFor'
 import ScoringToggle from './ScoringToggle'
-import { isHowell, pairNumbers } from '../tournament/movement'
+import { isHowell, sharedNumbers } from '../tournament/movement'
 import type { Tournament } from '../tournament/storage'
 import { BoardDiagram } from './BoardHeader'
 import { BackButton, Card } from './ui'
@@ -25,20 +26,18 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
   const [mode, setMode] = useState<ScoringMode>(tournament.movementData?.scoring === 'imp' ? 'imp' : 'mp')
   const imp = mode === 'imp'
 
-  const howell = isHowell(m)
-  const st = useMemo(() => {
-    const { ns, ew } = pairNumbers(m)
-    return howell ? combinedStandings(tournament.results, ns, mode) : computeStandings(tournament.results, ns, ew, mode)
-  }, [tournament.results, m, howell, mode])
+  const howell = isHowell(m) // tek sıralama
+  const shared = sharedNumbers(m) // numaralar tekil: isimler 'NS-n' altında
+  const st = useMemo(() => standingsFor(m, tournament.results, mode), [tournament.results, m, mode])
 
-  const pairSide = howell || side === 'ns' ? 'NS' : 'EW'
+  const pairSide = shared || side === 'ns' ? 'NS' : 'EW'
   const names = tournament.names
   const all = howell || side === 'ns' ? st.ns : st.ew
   // bu tarafta kullanılan kategoriler (filtre butonları için)
   const usedCategories = CATEGORIES.filter(c => all.some(s => pairCategories(names, pairSide, s.pair).includes(c)))
   const activeCategory = category && usedCategories.includes(category) ? category : null
   const list = activeCategory ? rankSubset(all, p => pairCategories(names, pairSide, p).includes(activeCategory), mode) : all
-  const prefix = howell ? 'Çift' : side === 'ns' ? 'K-G' : 'D-B'
+  const prefix = shared ? 'Çift' : side === 'ns' ? 'K-G' : 'D-B'
   const playedBoards = [...st.boards.keys()]
   const selected = board !== null ? st.boards.get(board) : undefined
   const anyScored = list.some(s => s.top > 0)

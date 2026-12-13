@@ -147,7 +147,7 @@ export default function McImport({ onCreated }: { onCreated: (t: Omit<TdTourname
                   ['Tur', s.rounds],
                   ['Board', s.boards.length],
                   ['Çift', s.pairCount],
-                  ['Sıralama', s.data.oneWinner ? 'Tek (Howell gibi)' : 'K-G ve D-B ayrı'],
+                  ['Sıralama', s.data.oneWinner ? 'Tek (Howell gibi)' : s.mixed ? 'K-G ve D-B ayrı (çiftler yön değiştiriyor; Magic Contest gibi gruplanır)' : 'K-G ve D-B ayrı'],
                   ['Puanlama', s.data.scoring ? SCORING_LABEL[s.data.scoring] : '–'],
                 ] as const
               ).map(([k, v]) => (
@@ -213,7 +213,7 @@ export default function McImport({ onCreated }: { onCreated: (t: Omit<TdTourname
                     const [side, n] = key.split('-')
                     return (
                       <li key={key}>
-                        <b>{s.data.oneWinner ? 'Çift' : side === 'NS' ? 'K-G' : 'D-B'} {n}</b>{' '}
+                        <b>{s.data.oneWinner || s.mixed ? 'Çift' : side === 'NS' ? 'K-G' : 'D-B'} {n}</b>{' '}
                         {pairNames(s.names, side as 'NS' | 'EW', Number(n))}
                       </li>
                     )

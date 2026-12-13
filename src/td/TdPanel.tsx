@@ -9,7 +9,7 @@ import McImport from './McImport'
 import SetupTab from './SetupTab'
 import LiveTab from './LiveTab'
 import { loadVize } from './vize'
-import { isHowell, movementOf, pairNumbers, type ByeInfo } from '../tournament/movement'
+import { sharedNumbers, movementOf, pairNumbers, type ByeInfo } from '../tournament/movement'
 import BigScreen from './BigScreen'
 import Prints from './Prints'
 import TournamentQR from './TournamentQR'
@@ -77,7 +77,7 @@ function QrView({ t }: { t: TdTournament }) {
 
   const m = movementOf(t)
   const { ns, ew } = pairNumbers(m)
-  const howell = isHowell(m)
+  const howell = sharedNumbers(m) // numaralar tekil (Howell ya da yön değiştiren Mitchell)
   const missing = [...ns.map(n => ['NS', n] as const), ...ew.map(n => ['EW', n] as const)].filter(
     ([side, n]) => !pairNames(names, nameSide(howell, side), n),
   ).length

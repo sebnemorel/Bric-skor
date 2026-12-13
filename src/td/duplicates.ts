@@ -1,5 +1,5 @@
 // Aynı oyuncunun iki çiftte olmasını bulur (lisans no ya da isimden).
-import { isHowell, pairNumbers, type Movement } from '../tournament/movement'
+import { sharedNumbers, pairNumbers, type Movement } from '../tournament/movement'
 import { nameSide, pairKey, pairLabel, type PairInfo, type PairNames } from '../tournament/pairs'
 
 /** Aynı kişi: lisans no (baştaki sıfırsız) ya da büyük harfli isim. */
@@ -33,7 +33,7 @@ export function duplicatePlayers(entries: { label: string; info: PairInfo | unde
 
 /** Turnuvadaki bütün çiftler için tekrar eden oyuncular. */
 export function tournamentDuplicates(m: Movement, names: PairNames) {
-  const howell = isHowell(m)
+  const howell = sharedNumbers(m) // numaralar tekil (Howell ya da yön değiştiren Mitchell)
   const { ns, ew } = pairNumbers(m)
   const all = [...ns.map(n => ['NS', n] as const), ...ew.map(n => ['EW', n] as const)]
   return duplicatePlayers(all.map(([side, n]) => ({ label: pairLabel(howell, side, n), info: names[pairKey(nameSide(howell, side), n)] })))

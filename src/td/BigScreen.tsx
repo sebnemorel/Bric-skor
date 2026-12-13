@@ -2,9 +2,10 @@
 // Ayrı bir pencerede açılır (/hakem?ekran=1); hakem bu sırada panelde çalışmaya devam eder.
 // Liste ekrana sığmazsa sayfa sayfa kendiliğinden döner.
 import { useEffect, useState } from 'react'
-import { isHowell, movementOf, pairNumbers } from '../tournament/movement'
+import { isHowell, movementOf, sharedNumbers } from '../tournament/movement'
 import { nameSide, pairLabel, pairNames, type PairNames, type Side } from '../tournament/pairs'
-import { combinedStandings, computeStandings, signedImps, type ScoringMode, type Standing } from '../tournament/standings'
+import { standingsFor } from '../tournament/standingsFor'
+import { signedImps, type ScoringMode, type Standing } from '../tournament/standings'
 import { formatClock, isRunning, remainingSec, urgency, type TimerState } from '../timer/timer'
 import { useTimer } from '../timer/useTimer'
 import { progressCount } from './progress'
@@ -127,7 +128,7 @@ export default function BigScreen({ td, initialMode }: { td: TdTournament; initi
   const [bye, setByeState] = useState(td.bye)
   useBye(td.id, setByeState) // geç gelen çift eklenince sıralamada da görünsün
   const m = movementOf({ ...td, bye })
-  const howell = isHowell(m)
+  const howell = sharedNumbers(m) // isim ve etiketler için
   const { results, names, live } = useTdLive(td.id)
   const { timer, now } = useTimer(td.id)
   const [view, setView] = useState<BigView>('both')
@@ -147,9 +148,8 @@ export default function BigScreen({ td, initialMode }: { td: TdTournament; initi
     return () => window.removeEventListener('keydown', onKey)
   }, [td.name])
 
-  const { ns, ew } = pairNumbers(m)
-  const st = howell ? combinedStandings(results, ns, mode) : computeStandings(results, ns, ew, mode)
-  const lists: BigList[] = howell
+  const st = standingsFor(m, results, mode)
+  const lists: BigList[] = isHowell(m)
     ? [{ title: 'Genel sıralama', side: 'NS', list: st.ns }]
     : [
         { title: 'Kuzey-Güney', side: 'NS', list: st.ns },

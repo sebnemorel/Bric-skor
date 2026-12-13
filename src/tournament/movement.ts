@@ -32,6 +32,8 @@ export interface Movement {
   type: 'mitchell' | 'skip-mitchell' | 'howell' | 'stationary' | 'custom'
   /** custom: tek kazananlı mı (çiftler yön değiştirir, tek sıralama)? */
   oneWinner?: boolean
+  /** custom, iki kazananlı: çiftler yön değiştirir (Magic Contest "Complete Mitchell"); numaralar tekil */
+  mixed?: boolean
   pairCount: number
   tables: number
   boardsPerRound: number
@@ -63,6 +65,38 @@ export interface CustomMovementData {
   rounds: { t: number; ns: number; ew: number | null; b: number[] }[][]
 }
 
+type Row = { ns: number; ew: number | null; b: number[] }
+
+/**
+ * Çiftlerin yön değiştirdiği iki kazananlı hareket mi? (Magic Contest "Complete Mitchell" gibi)
+ * Numaralar tekildir (K-G 3 ile D-B 3 aynı çifttir): bir çift bazı turlarda K-G, bazılarında D-B oturur.
+ * Normal Mitchell'de K-G n ile D-B n farklı çiftlerdir ve karşılaşırlar; burada hiçbir çift kendi numarasıyla karşılaşmaz.
+ */
+export function mixedSides(rows: Row[], oneWinner: boolean): boolean {
+  if (oneWinner) return false
+  const plays = rows.filter(r => r.ns && r.ew)
+  if (plays.some(r => r.ns === r.ew)) return false
+  const ns = new Set(plays.map(r => r.ns))
+  return plays.some(r => ns.has(r.ew as number))
+}
+
+/** Yön değiştiren hareketlerde çiftin "evi": en çok board oynadığı yön (Magic Contest de böyle gruplar). */
+export function homeSides(rows: Row[]): Map<number, 'NS' | 'EW'> {
+  const count = new Map<number, { ns: number; ew: number; first: 'NS' | 'EW' }>()
+  for (const r of rows) {
+    if (!r.ns || !r.ew) continue
+    for (const [pair, dir] of [[r.ns, 'NS'], [r.ew, 'EW']] as const) {
+      const c = count.get(pair) ?? { ns: 0, ew: 0, first: dir }
+      if (dir === 'NS') c.ns += r.b.length
+      else c.ew += r.b.length
+      count.set(pair, c)
+    }
+  }
+  const out = new Map<number, 'NS' | 'EW'>()
+  for (const [pair, c] of count) out.set(pair, c.ns > c.ew ? 'NS' : c.ew > c.ns ? 'EW' : c.first)
+  return out
+}
+
 /** Hazır veriden hareket oluşturur (eksik masalar boş masa olarak doldurulur). */
 export function customMovement(data: CustomMovementData): Movement {
   const tables = Math.max(1, ...data.rounds.flat().map(r => r.t))
@@ -86,11 +120,13 @@ export function customMovement(data: CustomMovementData): Movement {
   const plays = data.rounds.flat().filter(r => r.ns && r.ew)
   const ns = new Set(plays.map(r => r.ns))
   const ew = new Set(plays.map(r => r.ew as number))
-  const pairCount = data.oneWinner ? new Set([...ns, ...ew]).size : ns.size + ew.size
+  const mixed = mixedSides(data.rounds.flat(), data.oneWinner)
+  const pairCount = data.oneWinner || mixed ? new Set([...ns, ...ew]).size : ns.size + ew.size
   const allBoards = data.rounds.flat().flatMap(r => r.b)
   return {
     type: 'custom',
     oneWinner: data.oneWinner,
+    ...(mixed ? { mixed: true } : {}),
     pairCount,
     tables,
     boardsPerRound: Math.max(1, ...data.rounds.flat().map(r => r.b.length)),
@@ -325,6 +361,10 @@ export function createMovement(
 /** Tek kazananlı (çiftler yön değiştirir, tek sıralama): Howell ya da öyle bir Magic Contest hareketi. */
 export const isHowell = (m: Movement) => m.type === 'howell' || (m.type === 'custom' && Boolean(m.oneWinner))
 
+/** Çift numaraları tekil mi (bir çift her iki yönde de oturabilir)? Howell ve yön değiştiren Mitchell.
+ * Bu hareketlerde isimler 'NS-n' altında tutulur, çift "Çift n" diye yazılır ve masası numarasıyla bulunur. */
+export const sharedNumbers = (m: Movement) => isHowell(m) || Boolean(m.type === 'custom' && m.mixed)
+
 /** Turnuva kaydından hareketi oluşturur. */
 export function movementOf(t: {
   pairCount: number
@@ -343,6 +383,12 @@ export function pairNumbers(m: Movement): { ns: number[]; ew: number[] } {
     const plays = m.rounds.flat().filter(a => a.ew !== null)
     const sorted = (xs: number[]) => [...new Set(xs)].sort((a, b) => a - b)
     if (m.oneWinner) return { ns: sorted(plays.flatMap(a => [a.ns, a.ew as number])), ew: [] }
+    if (m.mixed) {
+      // yön değiştiren çiftler evlerine göre gruplanır
+      const home = homeSides(plays.map(a => ({ ns: a.ns, ew: a.ew, b: a.boards })))
+      const all = sorted(plays.flatMap(a => [a.ns, a.ew as number]))
+      return { ns: all.filter(p => home.get(p) === 'NS'), ew: all.filter(p => home.get(p) === 'EW') }
+    }
     return { ns: sorted(plays.map(a => a.ns)), ew: sorted(plays.map(a => a.ew as number)) }
   }
   if (isHowell(m)) {

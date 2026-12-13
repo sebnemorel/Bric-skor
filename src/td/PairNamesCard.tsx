@@ -1,7 +1,7 @@
 // Hakem paneli · turnuva sürerken çiftlerin isimlerini görme ve düzeltme (lisans no → isim vize listesinden).
 import { useCallback, useEffect, useState } from 'react'
 import { tdListClaims, tdReleaseClaim, upsertPair, type Player } from '../cloud/api'
-import { isHowell, pairNumbers, type Movement } from '../tournament/movement'
+import { sharedNumbers, pairNumbers, type Movement } from '../tournament/movement'
 import { nameSide, pairCategoriesFromPlayers, pairKey, pairLabel, type PairInfo, type PairNames, type Side } from '../tournament/pairs'
 import { buildLookup, loadVize } from './vize'
 import { duplicatePlayers, personKeys } from './duplicates'
@@ -149,7 +149,7 @@ export default function PairNamesCard({ tid, secret, m, names, players }: {
     return () => window.clearInterval(t)
   }, [loadClaims])
   const claimedOf = (key: string) => new Set(([1, 2] as const).filter(i => claims.includes(`${key}-${i}`)))
-  const howell = isHowell(m)
+  const howell = sharedNumbers(m) // numaralar tekil (Howell ya da yön değiştiren Mitchell)
   const { ns, ew } = pairNumbers(m)
   const find = buildLookup(players, loadVize()?.map ?? null)
   const all: { side: Side; n: number }[] = [...ns.map(n => ({ side: 'NS' as Side, n })), ...ew.map(n => ({ side: 'EW' as Side, n }))]

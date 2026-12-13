@@ -1,7 +1,7 @@
 // "Masam" modu ekranları: masa seçici ve tek masanın ekranı.
 
 import { useState } from 'react'
-import { isHowell, type Movement } from '../tournament/movement'
+import { sharedNumbers, type Movement } from '../tournament/movement'
 import { nameSide, pairKey, pairNames, type PairInfo, type Side } from '../tournament/pairs'
 
 /** İsim henüz gelmediyse girilen lisans numaraları: "Lisans 70598, 70599 · isim bekleniyor" */
@@ -87,7 +87,7 @@ export function MyTableView({ tournament, m, table, openBoard, openStandings, on
   const round = manual ?? auto ?? (allEmpty ? 1 : m.rounds.length)
   const a = seat(m, round, table)
   const finished = auto === null && !allEmpty
-  const howell = isHowell(m)
+  const howell = sharedNumbers(m) // numaralar tekil (Howell ya da yön değiştiren Mitchell)
   // Bu turda aynı boardları oynayan diğer masalar (küçük Howell'lerde boardlar paylaşılır)
   const sharedWith = m.rounds[round - 1]
     .filter(o => o.table !== table && o.ew !== null && o.boardSet === a.boardSet)

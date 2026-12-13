@@ -2,7 +2,7 @@
 // (Masa modunda telefon masada kalır; bkz. myTable.ts)
 
 import { fold } from '../cloud/resultLink'
-import { isHowell, type Movement, type TableAssignment } from './movement'
+import { sharedNumbers, type Movement, type TableAssignment } from './movement'
 import { roundDone } from './myTable'
 import { pairKey, type PairNames, type Side } from './pairs'
 import type { Results } from './results'
@@ -24,7 +24,7 @@ export interface PairSeat {
 
 /** Çiftin bu turdaki yeri; turda hiç yoksa null (oturuyor). */
 export function pairSeat(m: Movement, round: number, p: MyPair): PairSeat | null {
-  const howell = isHowell(m)
+  const howell = sharedNumbers(m) // numaralar tekil (Howell ya da yön değiştiren Mitchell)
   for (const a of m.rounds[round - 1] ?? []) {
     if ((howell || p.side === 'NS') && a.ns === p.number) return { table: a.table, dir: 'NS', a, opponent: a.ew }
     if ((howell || p.side === 'EW') && a.ew === p.number) return { table: a.table, dir: 'EW', a, opponent: a.ns }
@@ -56,7 +56,7 @@ export interface PlayerMatch {
 
 /** Hareketteki bütün çiftlerin isim anahtarları ("NS-1", "EW-3"…). */
 function pairKeysOf(m: Movement): string[] {
-  const howell = isHowell(m)
+  const howell = sharedNumbers(m) // numaralar tekil (Howell ya da yön değiştiren Mitchell)
   const keys = new Set<string>()
   for (const r of m.rounds)
     for (const a of r) {

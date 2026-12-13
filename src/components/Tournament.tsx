@@ -11,7 +11,7 @@ import {
 import { isValidCode, normalizeCode, parseJoinCode } from '../cloud/sync'
 import { sameBye, useBye } from '../cloud/useBye'
 import { useCloudSync, type SyncStatus } from '../cloud/useCloudSync'
-import { availableKinds, createMovement, isHowell, MAX_PAIRS, MAX_STATIONARY_BOARDS, MIN_PAIRS, type Movement, type MovementKind, movementOf } from '../tournament/movement'
+import { availableKinds, createMovement, isHowell, sharedNumbers, MAX_PAIRS, MAX_STATIONARY_BOARDS, MIN_PAIRS, type Movement, type MovementKind, movementOf } from '../tournament/movement'
 import {
   DEFAULT_ENTRY,
   entryScore,
@@ -701,10 +701,10 @@ function TableView({ tournament, m, round, table, back, openBoard }: {
         <div className="text-3xl font-bold">Masa {table}</div>
         <div className="mt-1 text-slate-600">K-G {a.ns} · D-B {a.ew}</div>
         {(pairNames(tournament.names, 'NS', a.ns) ||
-          (a.ew !== null && pairNames(tournament.names, nameSide(isHowell(m), 'EW'), a.ew))) && (
+          (a.ew !== null && pairNames(tournament.names, nameSide(sharedNumbers(m), 'EW'), a.ew))) && (
           <div className="mt-1 text-sm text-slate-500">
             {pairNames(tournament.names, 'NS', a.ns) || `K-G ${a.ns}`} <span className="text-slate-300">vs</span>{' '}
-            {(a.ew !== null && pairNames(tournament.names, nameSide(isHowell(m), 'EW'), a.ew)) || `D-B ${a.ew}`}
+            {(a.ew !== null && pairNames(tournament.names, nameSide(sharedNumbers(m), 'EW'), a.ew)) || `D-B ${a.ew}`}
           </div>
         )}
       </Card>
@@ -1133,7 +1133,7 @@ export default function Tournament() {
     return (
       <PairEditor
         key={`${view.side}-${view.number}`}
-        howell={isHowell(m)}
+        howell={sharedNumbers(m)}
         side={view.side}
         number={view.number}
         names={tournament.names}

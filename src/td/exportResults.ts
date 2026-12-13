@@ -1,8 +1,9 @@
 // Sonuçları tarihli dosya olarak kaydetme: dosya adı ve Excel sayfalarının satırları.
-import { isHowell, movementOf, pairNumbers } from '../tournament/movement'
+import { isHowell, movementOf, sharedNumbers } from '../tournament/movement'
+import { standingsFor } from '../tournament/standingsFor'
 import { CATEGORIES, nameSide, pairCategories, pairKey, pairLabel, type PairNames, type Side } from '../tournament/pairs'
 import { isArtificial, type Results } from '../tournament/results'
-import { combinedStandings, computeStandings, rankSubset, type ScoringMode, type Standing } from '../tournament/standings'
+import { rankSubset, type ScoringMode, type Standing } from '../tournament/standings'
 import { contractText, SEAT_TR, tricksText } from './prints'
 import type { TdTournament } from './tdStorage'
 
@@ -39,9 +40,9 @@ const KIND: Record<string, string> = { mitchell: 'Mitchell', 'skip-mitchell': 'M
 /** Excel'e yazılacak iki sayfa: sıralamalar ve board sonuçları. */
 export function resultSheets(t: TdTournament, results: Results, names: PairNames, mode: ScoringMode): SheetRows[] {
   const m = movementOf(t)
-  const howell = isHowell(m)
-  const { ns, ew } = pairNumbers(m)
-  const st = howell ? combinedStandings(results, ns, mode) : computeStandings(results, ns, ew, mode)
+  const howell = sharedNumbers(m) // numaralar tekil: isimler 'NS-n' altında
+  const one = isHowell(m) // tek sıralama
+  const st = standingsFor(m, results, mode)
 
   // --- Sıralama ---
   const rows: Cell[][] = []
@@ -72,7 +73,7 @@ export function resultSheets(t: TdTournament, results: Results, names: PairNames
     }
     rows.push([])
   }
-  const groups: [string, Side, Standing[]][] = howell
+  const groups: [string, Side, Standing[]][] = one
     ? [['Genel sıralama', 'NS', st.ns]]
     : [
         ['Kuzey-Güney', 'NS', st.ns],
@@ -83,7 +84,7 @@ export function resultSheets(t: TdTournament, results: Results, names: PairNames
     for (const c of CATEGORIES) {
       const has = (p: number) => pairCategories(names, nameSide(howell, side), p).includes(c)
       if (!list.some(s => has(s.pair))) continue
-      group(`${c}${howell ? '' : ` · ${title}`}`, side, rankSubset(list, has, mode))
+      group(`${c}${one ? '' : ` · ${title}`}`, side, rankSubset(list, has, mode))
     }
   }
 
@@ -119,13 +120,13 @@ export function resultSheets(t: TdTournament, results: Results, names: PairNames
  */
 export function resultText(t: TdTournament, results: Results, names: PairNames, mode: ScoringMode): string {
   const m = movementOf(t)
-  const howell = isHowell(m)
-  const { ns, ew } = pairNumbers(m)
-  const st = howell ? combinedStandings(results, ns, mode) : computeStandings(results, ns, ew, mode)
+  const howell = sharedNumbers(m) // numaralar tekil: isimler 'NS-n' altında
+  const one = isHowell(m) // tek sıralama
+  const st = standingsFor(m, results, mode)
   const fmt = (s: Standing) =>
     s.boards === 0 ? '' : mode === 'imp' ? (s.imps > 0 ? `+${s.imps}` : String(s.imps)) : s.percent.toFixed(1).replace('.', ',')
   const lines: string[] = []
-  lines.push(t.name, `${t.date} · ${t.pairCount} çift · ${KIND[m.type] ?? ''} · ${mode === 'imp' ? 'IMP' : 'Yüzde'}`, '')
+  lines.push(t.name, `${t.date} · ${t.pairCount} çift · ${KIND[m.type] ?? ''} · ${mode === 'imp' ? 'IMP' : 'MP'}`, '')
   const block = (title: string, side: Side, list: Standing[]) => {
     lines.push(title, '-'.repeat(title.length))
     list.forEach((s, i) => {
@@ -137,7 +138,7 @@ export function resultText(t: TdTournament, results: Results, names: PairNames, 
     })
     lines.push('')
   }
-  if (howell) block('Genel sıralama', 'NS', st.ns)
+  if (one) block('Genel sıralama', 'NS', st.ns)
   else {
     block('Kuzey-Güney (N-S)', 'NS', st.ns)
     block('Doğu-Batı (E-W)', 'EW', st.ew)

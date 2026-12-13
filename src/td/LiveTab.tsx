@@ -2,12 +2,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { adminWriteResult, finishTournament, upsertPair, type Player } from '../cloud/api'
 import MasterEditor from '../components/MasterEditor'
-import { isHowell, pairNumbers, type Movement, movementOf } from '../tournament/movement'
+import { isHowell, sharedNumbers, type Movement, movementOf } from '../tournament/movement'
+import { standingsFor } from '../tournament/standingsFor'
 import { nameSide, pairLabel, pairNames, type PairNames, type Side } from '../tournament/pairs'
 import { formatResult, resultKey, type Results } from '../tournament/results'
 import { progressCount } from './progress'
 import ScoringToggle from '../components/ScoringToggle'
-import { combinedStandings, computeStandings, signedImps, type ScoringMode, type Standing } from '../tournament/standings'
+import { signedImps, type ScoringMode, type Standing } from '../tournament/standings'
 import { useTimer } from '../timer/useTimer'
 import TimerControl from './TimerControl'
 import { FIX_DAYS, hasBye, openBigScreen, type TdTournament } from './tdStorage'
@@ -148,6 +149,7 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
 }) {
   const m = movementOf(td)
   const howell = isHowell(m)
+  const shared = sharedNumbers(m) // numaralar tekil: isimler 'NS-n' altında
   const { results, setResults, names, live, error } = useTdLive(td.id)
 
   // Masadan sadece lisans numarası girildiyse isimleri bu bilgisayarın vize listesinden yaz
@@ -197,8 +199,7 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
   }
 
   const { done, total } = progressCount(m, results)
-  const { ns, ew } = pairNumbers(m)
-  const st = howell ? combinedStandings(results, ns, mode) : computeStandings(results, ns, ew, mode)
+  const st = standingsFor(m, results, mode)
   const allBoards = [...new Set(m.rounds.flat().flatMap(a => a.boards))].sort((x, y) => x - y)
   const suggested = Math.round(td.boardsPerRound * MINUTES_PER_BOARD)
   const dups = tournamentDuplicates(m, names)
@@ -327,8 +328,8 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
             <StandingList title="Bütün çiftler" list={st.ns} side="NS" howell names={names} mode={mode} />
           ) : (
             <>
-              <StandingList title="Kuzey-Güney" list={st.ns} side="NS" howell={false} names={names} mode={mode} />
-              <StandingList title="Doğu-Batı" list={st.ew} side="EW" howell={false} names={names} mode={mode} />
+              <StandingList title="Kuzey-Güney" list={st.ns} side="NS" howell={shared} names={names} mode={mode} />
+              <StandingList title="Doğu-Batı" list={st.ew} side="EW" howell={shared} names={names} mode={mode} />
             </>
           )}
         </section>

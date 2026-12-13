@@ -211,3 +211,14 @@ export function combinedStandings(results: Results, pairs: number[], mode: Scori
   })
   return { ns: rank(list, mode), ew: [], boards: base.boards }
 }
+
+/**
+ * Yön değiştiren iki kazananlı hareket (Magic Contest "Complete Mitchell"): çiftler evlerine göre iki grupta
+ * sıralanır, ama her çiftin iki yönde oynadığı boardların puanları toplanır (Magic Contest de böyle yapar).
+ */
+export function groupStandings(results: Results, nsPairs: number[], ewPairs: number[], mode: ScoringMode = 'mp'): StandingsResult {
+  const a = combinedStandings(results, nsPairs, mode)
+  const b = combinedStandings(results, ewPairs, mode)
+  return { ns: a.ns, ew: b.ns, boards: a.boards }
+}
+

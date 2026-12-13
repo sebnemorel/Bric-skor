@@ -1,6 +1,6 @@
 // Çıktılar için hesaplar: masa yön kartları, çift skor kartları, kısa sözleşme yazımı.
 import { boardInfo, type Seat } from '../scoring/score'
-import { isHowell, type Movement, type TableAssignment } from '../tournament/movement'
+import { sharedNumbers, type Movement, type TableAssignment } from '../tournament/movement'
 import type { BoardResult, Results } from '../tournament/results'
 import { isArtificial, resultKey } from '../tournament/results'
 import type { ScoredResult, ScoringMode } from '../tournament/standings'
@@ -56,7 +56,7 @@ const tableOf = (round: TableAssignment[] | undefined, pair: number, side: 'ns' 
 
 /** Bir masanın bütün turları: kim oturur, hangi boardlar, tur sonunda kim nereye gider. */
 export function guideCard(m: Movement, table: number): GuideRow[] {
-  const howell = isHowell(m)
+  const howell = sharedNumbers(m) // numaralar tekil (Howell ya da yön değiştiren Mitchell)
   return m.rounds.map((round, i) => {
     const a = round[table - 1]
     const next = m.rounds[i + 1]
@@ -91,7 +91,7 @@ export function pairCard(
   results: Results,
   mode: ScoringMode,
 ): CardRow[] {
-  const howell = isHowell(m)
+  const howell = sharedNumbers(m) // numaralar tekil (Howell ya da yön değiştiren Mitchell)
   const rows: CardRow[] = []
   m.rounds.forEach((round, i) => {
     const a = round.find(o => (howell ? o.ns === pair || o.ew === pair : side === 'NS' ? o.ns === pair : o.ew === pair))

@@ -3,7 +3,7 @@
 //   Section:       ID, Letter, Tables, MissingPair, ScoringType (1 çift/MP, 2 Butler, 3 cross-IMP, 4 takım), Winners (0/1/2)
 //   RoundData:     Section, Table, Round, NSPair, EWPair, LowBoard, HighBoard, CustomBoards ("1,2,5")
 //   PlayerNumbers: Section, Table, Direction (N/S/E/W), Number, Name, Round (0 = 1. turdan önce)
-import type { CustomMovementData } from '../tournament/movement'
+import { mixedSides, type CustomMovementData } from '../tournament/movement'
 import { isMpNo, pairKey, type PairInfo, type PairNames } from '../tournament/pairs'
 
 export type Row = Record<string, unknown>
@@ -22,6 +22,8 @@ export interface BwsSection {
   rounds: number
   boards: number[]
   pairCount: number
+  /** çiftler yön değiştiriyor ("Complete Mitchell") */
+  mixed: boolean
   names: PairNames
   warnings: string[]
   errors: string[]
@@ -82,6 +84,8 @@ export function parseBws(t: BwsTables): BwsSection[] {
     const winners = num(sec, 'Winners')
     const plays = rounds.flat().filter(r => r.ns && r.ew)
     const oneWinner = winners === 1 ? true : winners === 2 ? false : !plays.some(r => r.ns === r.ew)
+    // iki kazananlı ama çiftler yön değiştiriyor ("Complete Mitchell"): numaralar tekil, isimler 'NS-n' altında
+    const mixed = mixedSides(rounds.flat(), oneWinner)
 
     const scoringType = num(sec, 'ScoringType') || 1
     const scoring = SCORING[scoringType]
@@ -115,7 +119,7 @@ export function parseBws(t: BwsTables): BwsSection[] {
       const ns = dir === 'N' || dir === 'S'
       const pair = ns ? seat.ns : seat.ew
       if (!pair) continue
-      const key = pairKey(oneWinner || ns ? 'NS' : 'EW', pair)
+      const key = pairKey(oneWinner || mixed || ns ? 'NS' : 'EW', pair)
       const info: PairInfo = names[key] ?? { player1: '', player2: '' }
       const name = text(p, 'Name')
       const no = text(p, 'Number')
@@ -138,7 +142,8 @@ export function parseBws(t: BwsTables): BwsSection[] {
       tables: Math.max(0, ...rounds.flat().map(r => r.t)),
       rounds: rounds.length,
       boards: [...new Set(boardNos)].sort((a, b) => a - b),
-      pairCount: oneWinner ? new Set([...nsSet, ...ewSet]).size : nsSet.size + ewSet.size,
+      pairCount: oneWinner || mixed ? new Set([...nsSet, ...ewSet]).size : nsSet.size + ewSet.size,
+      mixed,
       names,
       warnings,
       errors,

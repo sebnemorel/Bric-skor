@@ -75,9 +75,20 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [ ] Bitmiş turnuvada çift isimlerini de hakem düzeltebilsin (masterpoint için isimler önemli) — şu an sadece skorlar
 - [ ] (BEKLENİYOR) Masterpoint sonuç dosyası: Magic Contest "Report contest → Master points and rating" federasyona giden dosya gibi; kulüpte hangisi seçiliyor, Mesut abi bakacak. Örnek dosya gelince "Çıktılar"a aynı biçimde ekle
   - Kulübün sonuç sitesi bricskor.com/antalyabisk: MC'den .txt yükleniyor (tur, masa, rakip, board bazında kontrat/oynayan/sonuç/skor/%). Örnek dosya + hangi MC seçeneği (Report contest → Text file?) bekleniyor. Mesut abi: "Magicten turnuvayı kurup devam etmek lazım" → şimdilik MC + köprü
+- [ ] KARAR (13 Aralık, Mesut abi): **MC'den kurulan turnuvada bilgiler HER ZAMAN MC'den alınır** (sıralama, puanlar, düzeltilen skorlar, isimler, hakem kararları — resmî olan MC). **MC kullanılmayan turnuvada uygulama kendisi hesaplar.** Uygulamanın kendi hesabı MC ile aynı çıkıyor (mcCompare testleri), ama MC'li turnuvada MC'ninki gösterilmeli
+- [ ] MC → uygulama aktarımı (köprünün ters yönü): köprü MC'nin dosyalarını okuyup uygulamaya göndersin:
+  - MC'de düzeltilen / silinen / elle girilen skorlar (.bws ReceivedData ya da MC sonuç dosyası)
+  - MC'nin hesapladığı sıralama ve puanlar (Outbox: magiccontest.htm "Current standing" ya da Report contest → Text file)
+  - MC'de sonradan girilen / değiştirilen isimler ve masterpoint numaraları (PlayerNumbers / PlayerNames)
+  - hakem kararları (yapay skor, ceza), hareket değişiklikleri (geç gelen çift, masa ekleme)
+  - uygulamada "Magic Contest'ten · son güncelleme 16:42" gibi kaynak/zaman göstergesi
 - [x] Puanlama düğmesi "Yüzde" → "MP", varsayılan MP (kulüpte genelde MP oynanıyor; MC dosyası IMP diyorsa IMP) — 13 Aralık
 - [ ] (FİKİR, Mesut abi) Kayıt Excel'indeki oturma planını hakem paneline yapıştırma: çift no + lisans numaraları → isimler otomatik, kimse masadan numara girmek zorunda kalmaz
-- [ ] Yeni sürümle MC + köprü denemesi (3 Aralık'tan beri uygulama çok değişti)
+- [x] Yeni sürümle MC + köprü denemesi (13 Aralık, deneme4): köprü skorları MC'ye geçirdi ✓
+- [x] MP hesabı MC ile birebir aynı: deneme3'ün 48 sonucu ve sıralaması (src/tournament/mcCompare.test.ts) ✓
+- [x] (13 Aralık düzeltildi) HATA: MC "Expanded Complete Mitchell" (çiftler yön değiştiriyor; 3 masa 6 çift): uygulama 10 çift sanıyor, K-G 3-6 ve D-B 3-6 ayrı listeleniyor. MC: K-G = sabit çiftler (1,2), D-B = dönen çiftler (3-6), dönen çiftin K-G oturduğu boardlar da toplamına eklenir. Puanlar doğru (toplayınca MC ile aynı), gruplama yanlış. Düzeltme: çiftin evi = en çok oturduğu yön; sıralama, isimler, oyuncu ekranı buna göre. → Düzeltme: çift en çok oturduğu yöne göre gruplanır, iki yöndeki puanları toplanır (src/tournament/mixed.test.ts). Gerçek 2026-12-13deneme4.bws ile doğrulandı: sıralama MC ile birebir (src/tournament/mcCompareMixed.test.ts)
+  - 13 Aralık kararı: hem MC'den kurulan turnuvada hem hakem panelinde kurulan turnuvada doğru çalışmalı; öncelik MC'den kurulan (Mesut abi: "Magicten çekse daha iyi")
+- [ ] Bricskor dosyası: MC "Text file" (deneme3, virgüllü .csv) iki bölüm: sıralama (PrimaryGrouping,Rank,PairId,Table,Direction,TotalScoreMP,TotalPercentage,NrBoards) + board satırları (Board,Table,Round,PairId_NS,PairId_EW,Contract,Declarer,Result,Score_NS,Score_EW,MP_NS,MP_EW,Percentage_NS,Percentage_EW). Kulüpteki ayar: Tab, çift tırnak, nokta, .TXT. İsimli gerçek bir örnek gerekli (isim sütunları?)
 - [ ] (KARAR BEKLİYOR) Vize listesini sunucuya koymak: Mesut abi "kişisel veri sayılmaz" diyor. Yapılırsa listenin tamamı herkese açık olmasın; sadece tek numara soran fonksiyon (numara → isim, kategori, puan)
 - [ ] Federasyonun indirdiği CSV vize dosyasıyla gerçek deneme (başlık adlarını doğrula)
 - [ ] (SONRA) Tek turlu (sabit masa) turnuvada ara: saat durur, "Ara" geri sayımı çıkar, ara bitince tur kaldığı yerden devam eder — şu an ara sadece turlar arasında (13 Aralık)
@@ -151,3 +162,15 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [x] Alt kısımda her zaman "📲 Telefona kur" (kurma adımları + başka telefon için QR)
 - [ ] İLERİDE: masalardan lisans (masterpoint) numarası girme işlemi tekrar gelecek (şimdilik isimleri hakem önceden giriyor)
 - [ ] Belki: telefonda lisans no yazınca ismin anında görünmesi (vize listesinin sunucuya konması gerekir; tek QR sisteminde şimdilik gerek yok)
+
+## BridgeNeta'dan fikirler (13 Aralık, Mesut abi önerdi — bridgeneta.com, kılavuz: bridgeneta.com/kilavuz.html)
+- [ ] Skor denetimi: turnuvayı bitirmeden/rapordan önce eksik, fazla, yanlış çiftle girilmiş boardları kırmızı/turuncu listele
+- [ ] Hakem panelinde tahmini bitiş saati (tur süresi + aralar + kalan turlar)
+- [ ] Büyük ekranda "sonraki turda hangi masaya geçeceksiniz" listesi
+- [ ] Yön düzeltme: ters oturulan bir boardda/turda K-G ↔ D-B'yi tek tuşla çevir (geri alınabilir)
+- [ ] İtirazlı boardlar: oyuncu telefondan "itiraz" işaretleyebilsin, hakem listede görsün
+- [ ] Atak kartı (isteğe bağlı alan)
+- [ ] El kayıtları (PBN/LIN içe aktarma) → oyuncular oynadıkça elleri görsün (Bridgemate fikriyle aynı)
+- [ ] TBF'ye giden masterpoint CSV'si ("Summary raporu") — biçim öğrenilmeli
+- [ ] (UZUN VADE) Takım maçı (IMP/VP), bireysel turnuva, Lehman
+- Bizde olup onlarda olmayan: internetten çalışır (sunucu bilgisayar, Wi-Fi ayarı, uygulama kurulumu yok), herkese açık sonuç linki, oyuncunun kendi ekranı, tek QR, bir oyuncu = bir telefon, MC köprüsü, otomatik tur/ara, bitince 7 gün düzeltme. Onlarda: internetsiz yerel Wi-Fi, Bridgemate ile doğrudan çalışma

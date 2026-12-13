@@ -2,12 +2,11 @@
 // Ekranda önizleme, "Yazdır" ile A4'e basılır (ya da "PDF olarak kaydet").
 import { useState, type ReactNode } from 'react'
 import ScoringToggle from '../components/ScoringToggle'
-import { isHowell, movementOf, pairNumbers, type Movement } from '../tournament/movement'
+import { movementOf, pairNumbers, sharedNumbers, type Movement } from '../tournament/movement'
+import { standingsFor } from '../tournament/standingsFor'
 import { CATEGORIES, nameSide, pairCategories, pairLabel, pairNames, type PairNames, type Side } from '../tournament/pairs'
 import { isArtificial, type Results } from '../tournament/results'
 import {
-  combinedStandings,
-  computeStandings,
   rankSubset,
   signedImps,
   type ScoredResult,
@@ -91,7 +90,7 @@ function RankTable({ list, side, howell, names, mode }: { list: Standing[]; side
 }
 
 function ResultsDoc({ t, st, howell, names, mode }: { t: TdTournament; st: StandingsResult; howell: boolean; names: PairNames; mode: ScoringMode }) {
-  const groups: { title: string; side: Side; list: Standing[] }[] = howell
+  const groups: { title: string; side: Side; list: Standing[] }[] = howell && st.ew.length === 0
     ? [{ title: 'Genel sıralama', side: 'NS', list: st.ns }]
     : [
         { title: 'Kuzey-Güney', side: 'NS', list: st.ns },
@@ -99,7 +98,7 @@ function ResultsDoc({ t, st, howell, names, mode }: { t: TdTournament; st: Stand
       ]
   const cats = groups.flatMap(g =>
     CATEGORIES.filter(c => g.list.some(s => pairCategories(names, nameSide(howell, g.side), s.pair).includes(c))).map(c => ({
-      title: `${c}${howell ? '' : ` · ${g.title}`}`,
+      title: `${c}${groups.length > 1 ? ` · ${g.title}` : ''}`,
       side: g.side,
       list: rankSubset(g.list, p => pairCategories(names, nameSide(howell, g.side), p).includes(c), mode),
     })),
@@ -110,7 +109,7 @@ function ResultsDoc({ t, st, howell, names, mode }: { t: TdTournament; st: Stand
       <div className="space-y-5">
         {groups.map(g => (
           <div key={g.title}>
-            {!howell && <h3 className="mb-1 font-bold">{g.title}</h3>}
+            {groups.length > 1 && <h3 className="mb-1 font-bold">{g.title}</h3>}
             <RankTable list={g.list} side={g.side} howell={howell} names={names} mode={mode} />
           </div>
         ))}
@@ -203,7 +202,7 @@ function CardsDoc({ t, m, st, results, howell, names, mode }: {
 }) {
   const { ns, ew } = pairNumbers(m)
   const pairs: { side: Side; pair: number }[] = [...ns.map(p => ({ side: 'NS' as Side, pair: p })), ...ew.map(p => ({ side: 'EW' as Side, pair: p }))]
-  const standingOf = (side: Side, pair: number) => (side === 'NS' || howell ? st.ns : st.ew).find(s => s.pair === pair)
+  const standingOf = (side: Side, pair: number) => (howell ? [...st.ns, ...st.ew] : side === 'NS' ? st.ns : st.ew).find(s => s.pair === pair)
   return (
     <div className="space-y-4">
       {pairs.map(({ side, pair }, i) => {
@@ -351,14 +350,13 @@ function GuideDoc({ t, m, howell, names }: { t: TdTournament; m: Movement; howel
 
 export default function Prints({ t }: { t: TdTournament }) {
   const m = movementOf(t)
-  const howell = isHowell(m)
+  const howell = sharedNumbers(m) // numaralar tekil (Howell ya da yön değiştiren Mitchell)
   const { results, names, error } = useTdLive(t.id)
   const [doc, setDoc] = useState<Doc>('results')
   const [mode, setMode] = useState<ScoringMode>(t.movementData?.scoring === 'imp' ? 'imp' : 'mp')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const { ns, ew } = pairNumbers(m)
-  const st = howell ? combinedStandings(results, ns, mode) : computeStandings(results, ns, ew, mode)
+  const st = standingsFor(m, results, mode)
   const entered = Object.keys(results).length
 
   return (

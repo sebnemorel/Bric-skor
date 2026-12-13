@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { claimPlayer, myClaim } from '../cloud/api'
-import { isHowell, type Movement } from '../tournament/movement'
+import { sharedNumbers, type Movement } from '../tournament/movement'
 import { roundDone } from '../tournament/myTable'
 import { useTimerRound } from '../timer/useTimer'
 import { allPlayers, findPlayers, pairCurrentRound, pairSeat, parseSlot, slotOf, type MyPair, type PlayerMatch } from '../tournament/myPair'
@@ -31,7 +31,7 @@ export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminCla
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
-  const howell = isHowell(m)
+  const howell = sharedNumbers(m) // numaralar tekil (Howell ya da yön değiştiren Mitchell)
   const code = tournament.cloud?.code
   const onPickRef = useRef(onPick)
   useEffect(() => {
@@ -176,7 +176,7 @@ export function PlayerView({ tournament, m, me, openBoard, openStandings, onLeav
   codeBox?: React.ReactNode
   adminClaim?: React.ReactNode
 }) {
-  const howell = isHowell(m)
+  const howell = sharedNumbers(m) // numaralar tekil (Howell ya da yön değiştiren Mitchell)
   const total = m.rounds.length
   // Şu anki tur: hakem süreyi başlattıysa onun turu (herkes aynı anda masa değiştirir);
   // yoksa çiftin skoru eksik ilk turu.

@@ -1,7 +1,7 @@
 // Çift isimleri: düzenleme formu ve tüm çiftler listesi.
 
 import { useState } from 'react'
-import { isHowell, pairNumbers, type Movement } from '../tournament/movement'
+import { sharedNumbers, pairNumbers, type Movement } from '../tournament/movement'
 import {
   CATEGORIES,
   pairCategories,
@@ -142,8 +142,9 @@ export function PairEditor({ howell = false, side, number, names, onSave, back, 
 
 // ---------------- Tüm çiftler ----------------
 
-function PairList({ howell, side, pairs, names, openPair }: {
+function PairList({ howell, split = false, side, pairs, names, openPair }: {
   howell: boolean
+  split?: boolean
   side: Side
   pairs: number[]
   names: PairNames | undefined
@@ -152,7 +153,7 @@ function PairList({ howell, side, pairs, names, openPair }: {
   return (
     <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
       <div className="bg-slate-50 px-4 py-2 text-xs font-semibold uppercase text-slate-500">
-        {howell ? 'Çiftler' : side === 'NS' ? 'Kuzey-Güney' : 'Doğu-Batı'}
+        {howell && !split ? 'Çiftler' : side === 'NS' ? 'Kuzey-Güney' : 'Doğu-Batı'}
       </div>
       {pairs.map(n => {
         const label = pairNames(names, side, n)
@@ -182,7 +183,7 @@ export function PairsView({ m, names, openPair, back }: {
   openPair: (side: Side, number: number) => void
   back: () => void
 }) {
-  const howell = isHowell(m)
+  const howell = sharedNumbers(m) // numaralar tekil (Howell ya da yön değiştiren Mitchell)
   const { ns, ew } = pairNumbers(m)
   const filled = [...ns.map(n => pairNames(names, 'NS', n)), ...ew.map(n => pairNames(names, 'EW', n))].filter(Boolean).length
 
@@ -195,8 +196,8 @@ export function PairsView({ m, names, openPair, back }: {
           {filled} / {ns.length + ew.length} çiftin ismi girildi. Düzenlemek için çifte dokun.
         </div>
       </Card>
-      <PairList howell={howell} side="NS" pairs={ns} names={names} openPair={openPair} />
-      {ew.length > 0 && <PairList howell={howell} side="EW" pairs={ew} names={names} openPair={openPair} />}
+      <PairList howell={howell} split={ew.length > 0} side="NS" pairs={ns} names={names} openPair={openPair} />
+      {ew.length > 0 && <PairList howell={howell} split side="EW" pairs={ew} names={names} openPair={openPair} />}
     </div>
   )
 }
