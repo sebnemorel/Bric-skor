@@ -1,6 +1,6 @@
 // Hakem paneli · başka cihazda (ör. telefonda) kurulmuş açık turnuvayı bu bilgisayarda açmak.
 import { useEffect, useState } from 'react'
-import { listArchive, newHakemCode, tdOpenTournament, type ArchiveEntry } from '../cloud/api'
+import { joinTournament, listArchive, newHakemCode, tdOpenTournament, type ArchiveEntry } from '../cloud/api'
 import type { TdTournament } from './tdStorage'
 
 const MSG: Record<string, string> = {
@@ -19,6 +19,37 @@ export default function OpenExisting({ password, onOpened }: { password: string;
   const [needPin, setNeedPin] = useState<string | null>(null) // PIN sorulan turnuva
   const [pin, setPin] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
+  const [code, setCode] = useState('')
+
+  // Turnuva koduyla bul: listede birden çok açık turnuva varken doğru olanı seçmek için
+  const byCode = async () => {
+    setMsg(null)
+    try {
+      const t = await joinTournament(code.trim().toUpperCase())
+      if (!t) {
+        setMsg('Bu kodla turnuva bulunamadı.')
+        return
+      }
+      if (t.finishedAt) {
+        setMsg(MSG.closed)
+        return
+      }
+      const e: ArchiveEntry = {
+        id: t.id,
+        name: t.name,
+        date: t.date,
+        pairCount: t.pairCount,
+        boardsPerRound: t.boardsPerRound,
+        movement: t.movement ?? null,
+        createdAt: new Date().toISOString(),
+        finishedAt: null,
+      }
+      setList(l => [e, ...(l ?? []).filter(x => x.id !== e.id)])
+      void open(e, null)
+    } catch (err) {
+      setMsg((err as Error).message)
+    }
+  }
 
   useEffect(() => {
     listArchive()
@@ -63,14 +94,33 @@ export default function OpenExisting({ password, onOpened }: { password: string;
     }
   }
 
-  if (list !== null && list.length === 0 && !msg) return null
   return (
     <section className="space-y-3 rounded-2xl bg-white p-5 shadow-sm">
       <div>
         <h2 className="text-lg font-bold">Açık turnuvayı bu cihazda aç</h2>
         <p className="text-sm text-slate-500">Telefondan ya da başka bir bilgisayardan kurulmuş turnuvayı burada hakem olarak yönetin.</p>
       </div>
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={ev => {
+          ev.preventDefault()
+          void byCode()
+        }}
+      >
+        <input
+          value={code}
+          onChange={ev => setCode(ev.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
+          placeholder="Turnuva kodu"
+          aria-label="Turnuva kodu"
+          className="h-10 w-40 rounded-xl border border-slate-300 px-3 font-mono tracking-widest uppercase"
+        />
+        <button type="submit" disabled={code.length !== 6 || busy !== null} className="h-10 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white disabled:opacity-50">
+          Kodla aç
+        </button>
+        <span className="text-sm text-slate-400">ya da listeden seç:</span>
+      </form>
       {list === null && !msg && <p className="text-sm text-slate-400">Yükleniyor…</p>}
+      {list?.length === 0 && <p className="text-sm text-slate-400">Şu an açık turnuva yok.</p>}
       <ul className="divide-y divide-slate-100">
         {list?.map(e => (
           <li key={e.id} className="py-3">

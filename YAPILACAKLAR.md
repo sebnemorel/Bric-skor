@@ -70,7 +70,10 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [ ] (SONRA) Skor düzeltme: şu an telefondan girilen skor anında kilitleniyor, sadece hakem düzeltiyor. Seçenekler: masadaki 4 oyuncu tur bitene kadar / sadece giren telefon / rakip onaylayana kadar (Bridgemate gibi) — 13 Aralık "sonraya bırakalım"
 - [x] Vize listesi: .xlsx yanında web'den inen HTML ".xls", .csv/.txt de yükleniyor; gerçek eski .xls için "Farklı Kaydet → .xlsx" mesajı (13 Aralık, Mesut abinin hatası)
 - [x] Telefondan kurulan turnuvayı bilgisayardaki hakem panelinde açma: "Açık turnuvayı bu cihazda aç" (kulüp hakem şifresi; PIN'i olan turnuvada PIN, yoksa üretilen "hakem kodu") — 13 Aralık, SQL 18
+- [x] Turnuvayı bilgisayarda açarken "Kodla aç" (birden çok açık turnuva varken; Mesut abinin önerisi, 13 Aralık)
+- [ ] (KARAR BEKLİYOR) Vize listesini sunucuya koymak: Mesut abi "kişisel veri sayılmaz" diyor. Yapılırsa listenin tamamı herkese açık olmasın; sadece tek numara soran fonksiyon (numara → isim, kategori, puan)
 - [ ] Federasyonun indirdiği CSV vize dosyasıyla gerçek deneme (başlık adlarını doğrula)
+- [ ] (SONRA) Tek turlu (sabit masa) turnuvada ara: saat durur, "Ara" geri sayımı çıkar, ara bitince tur kaldığı yerden devam eder — şu an ara sadece turlar arasında (13 Aralık)
 - [ ] Sonuçları yazdır / PDF / Excel
 - [ ] Telefonun tur göstergesi hakemin başlattığı tura kendiliğinden geçsin
 - [x] Oyuncu ve çiftlerde birden fazla kategori (Erkek kategorisi eklendi)
