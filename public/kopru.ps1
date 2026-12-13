@@ -173,7 +173,7 @@ function Slot-Of($conn, [int]$id) {
 }
 
 $headers = @{ apikey = $AnonKey; Authorization = "Bearer $AnonKey" }
-$uri = $SupabaseUrl + '/rest/v1/results?select=board,ns,ew,round,table_no,passed,contract,declarer,tricks&tournament_id=eq.' + $TournamentId
+$uri = $SupabaseUrl + '/rest/v1/results?select=board,ns,ew,round,table_no,passed,contract,declarer,tricks,device_id&tournament_id=eq.' + $TournamentId
 
 # ---------------- Magic Contest → uygulama (board sayfaları) ----------------
 # Uygulamadan Magic Contest'e giden kısımdan tamamen ayrı çalışır: burada bir hata olsa da skor yazma sürer.
@@ -307,7 +307,11 @@ while ($true) {
         [void](New-Cmd $conn $insertSql @([int]$Section, $rec.Table, $rec.Round, $rec.Board, $rec.PairNS, $rec.PairEW, $rec.Declarer, $rec.Seat, $rec.Contract, $rec.Result, '', '', (Now-Date), (Now-Time), $false, $false)).ExecuteNonQuery()
         $id = [int](New-Cmd $conn 'SELECT @@IDENTITY' @()).ExecuteScalar()
         $state[$key] = @{ id = $id; sig = $sig }
-        Say ("Masa {0} · Board {1}: {2} {3} ({4}) yazıldı" -f $rec.Table, $rec.Board, $rec.Contract, $rec.Result, $rec.Seat) 'Cyan'
+        if ([string]$r.device_id -eq 'magic-contest') {
+          Say ("Masa {0} · Board {1}: Magic Contest'te girilen skor ({2} {3}) uygulamaya geçti" -f $rec.Table, $rec.Board, $rec.Contract, $rec.Result) 'DarkCyan'
+        } else {
+          Say ("Masa {0} · Board {1}: {2} {3} ({4}) yazıldı" -f $rec.Table, $rec.Board, $rec.Contract, $rec.Result, $rec.Seat) 'Cyan'
+        }
         $changed++
       } elseif ($state[$key].sig -ne $sig) {
         # Düzeltme: o masa/board'un eski satırlarını sil, güncel skoru tek satır olarak yaz
@@ -319,8 +323,13 @@ while ($true) {
         [void](New-Cmd $conn $insertSql @([int]$Section, $rec.Table, $rec.Round, $rec.Board, $rec.PairNS, $rec.PairEW, $rec.Declarer, $rec.Seat, $rec.Contract, $rec.Result, '', '', (Now-Date), (Now-Time), $false, $false)).ExecuteNonQuery()
         $id = [int](New-Cmd $conn 'SELECT @@IDENTITY' @()).ExecuteScalar()
         $state[$key] = @{ id = $id; sig = $sig }
-        Say ("Masa {0} · Board {1}: DÜZELTİLDİ → {2} {3}" -f $rec.Table, $rec.Board, $rec.Contract, $rec.Result) 'Yellow'
-        Say ("   Magic Contest'te Round {0}, Masa {1}, Board {2} sonucunu silin; doğrusu kendiliğinden gelir." -f $rec.Round, $rec.Table, $rec.Board) 'Magenta'
+        if ([string]$r.device_id -eq 'magic-contest') {
+          # Düzeltme Magic Contest'ten geldi: Magic Contest'te zaten doğrusu var, silinecek bir şey yok
+          Say ("Masa {0} · Board {1}: Magic Contest'teki düzeltme ({2} {3}) uygulamaya geçti" -f $rec.Table, $rec.Board, $rec.Contract, $rec.Result) 'DarkCyan'
+        } else {
+          Say ("Masa {0} · Board {1}: DÜZELTİLDİ → {2} {3}" -f $rec.Table, $rec.Board, $rec.Contract, $rec.Result) 'Yellow'
+          Say ("   Magic Contest'te Round {0}, Masa {1}, Board {2} sonucunu silin; doğrusu kendiliğinden gelir." -f $rec.Round, $rec.Table, $rec.Board) 'Magenta'
+        }
         $changed++
       }
     }

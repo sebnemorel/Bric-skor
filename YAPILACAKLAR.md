@@ -10,10 +10,10 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
 - [x] **MC → uygulama, aşama 1 (yapıldı, gerçek MC ile denenecek):** köprü Outbox'taki `magiccontest-N.htm` board
       sayfalarını (sadece o turnuvanınkileri) gönderiyor; sıralama her yerde MC'nin puanlarından, "🎩 Magic Contest'ten · 18:15"
       göstergesiyle; MC'de farklı olan skorlar hakem panelinde kırmızı. SQL `20_mc_sonuclari.sql`.
-- [ ] **MC → uygulama, aşama 2 (onay bekliyor):** MC'de farklı olan skor hakem paneli açıkken uygulamaya otomatik yazılsın
-      (MC kazanır; MC'de silinen skor silinmez, sadece gösterilir). Köprü MC'den gelen düzeltmeye "MC'de silin" demesin.
-      Ayrıca köprü MC'de düzeltilen / silinen / elle girilen skorları uygulamadaki skorlara da yazsın
-      (board ayrıntıları ve sonuç linkindeki board tabloları da MC'ninki olsun):
+- [x] **MC → uygulama, aşama 2a (yapıldı, gerçek MC ile denenecek):** MC'de düzeltilen / elle girilen skor hakem paneli
+      açıkken uygulamaya kendiliğinden yazılıyor (MC kazanır; silinen skor silinmez; hakem kararına ve uygulamada MC
+      sayfasından sonra yapılan düzeltmeye dokunulmaz). Köprü bunlar için "MC'de silin" demiyor.
+- [ ] **MC → uygulama, sonraki adımlar:**
   - MC'de sonradan girilen / değiştirilen isimler ve masterpoint numaraları (PlayerNumbers / PlayerNames)
   - hakem kararları (yapay skor, ceza), hareket değişiklikleri (geç gelen çift, masa ekleme)
   - IMP puanlanan MC turnuvaları (aşama 1 sadece MP'yi MC'den alıyor)
@@ -30,8 +30,6 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
       board değiştirince Outbox'taki sayfalar kendiliğinden güncelleniyor mu, (2) Magic Contest kapatılıp açılınca hâlâ
       güncelliyor mu, yoksa her açılışta tekrar mı gerekiyor. Mesut abiye: kalıcı açık tutan bir ayar biliyor mu?
       (Şimdilik köprü penceresi ve hakem paneli hatırlatıyor.)
-- [ ] **Onay bekliyor:** MC'de değişen skor uygulamaya otomatik yazılsın (hakem paneli açıkken; MC kazanır; köprü bunun için
-      "MC'de silin" uyarısı vermesin)
 
 ## 🟡 Turnuva günü kolaylıkları
 

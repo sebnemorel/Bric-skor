@@ -4,6 +4,8 @@
 import type { Movement } from '../tournament/movement'
 import { isHowell, pairNumbers, sharedNumbers } from '../tournament/movement'
 import { rankList, type Standing, type StandingsResult } from '../tournament/standings'
+import { boardSlots, makeResult, type BoardResult } from '../tournament/results'
+import type { Contract, Seat, Strain } from '../scoring/score'
 
 export interface McRow {
   ns: number
@@ -117,4 +119,32 @@ export function mcDifferences(
       if (app !== undefined && app !== r.score) out.push({ board: p.board, ns: r.ns, ew: r.ew, mc: r, app })
     }
   return out.sort((a, b) => a.board - b.board || a.ns - b.ns)
+}
+
+const STRAIN_OF: Record<string, Strain> = { '♣': 'C', '♦': 'D', '♥': 'H', '♠': 'S', SA: 'NT' }
+
+/**
+ * MC satırını uygulamanın skoruna çevirir. Hareketteki masa/tur bulunamazsa ya da uygulamanın hesapladığı
+ * skor MC'ninkiyle aynı çıkmazsa (okunamayan bir satır) null: o skor otomatik yazılmaz, sadece "farklı" gösterilir.
+ */
+export function mcRowToResult(m: Pick<Movement, 'rounds'>, board: number, row: McRow, now = Date.now()): BoardResult | null {
+  const slot = boardSlots(m, board).find(s => s.a.ns === row.ns && s.a.ew === row.ew)
+  if (!slot) return null
+  try {
+    if (row.contract === 'Pas') {
+      const r = makeResult(slot.a, slot.round, board, { passed: true, contract: { level: 1, strain: 'C', doubling: '' }, declarer: 'N', result: 0 }, now)
+      return r.nsScore === row.score ? r : null
+    }
+    const k = row.contract.match(/^([1-7])(♣|♦|♥|♠|SA)(XX|X)?$/)
+    const seat = row.declarer.trim().toUpperCase()
+    const res = row.result.trim()
+    if (!k || !['N', 'E', 'S', 'W'].includes(seat)) return null
+    const diff = res === '=' || res === '' ? 0 : Number(res)
+    if (!Number.isInteger(diff)) return null
+    const contract: Contract = { level: Number(k[1]) as Contract['level'], strain: STRAIN_OF[k[2]], doubling: (k[3] ?? '') as Contract['doubling'] }
+    const r = makeResult(slot.a, slot.round, board, { passed: false, contract, declarer: seat as Seat, result: diff }, now)
+    return r.nsScore === row.score ? r : null
+  } catch {
+    return null
+  }
 }

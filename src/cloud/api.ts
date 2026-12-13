@@ -361,13 +361,23 @@ export async function upsertResult(tournamentId: string, r: BoardResult): Promis
 }
 
 /** Hakem: turnuva açıkken herhangi bir skoru yazar (r = null → siler). */
-export async function adminWriteResult(tournamentId: string, secret: string, board: number, ns: number, r: BoardResult | null): Promise<boolean> {
+/** Magic Contest'ten gelen düzeltmelerin cihaz adı: köprü bunları "MC'de silin" diye uyarmaz. */
+export const MC_DEVICE = 'magic-contest'
+
+export async function adminWriteResult(
+  tournamentId: string,
+  secret: string,
+  board: number,
+  ns: number,
+  r: BoardResult | null,
+  device = deviceId(),
+): Promise<boolean> {
   const { data, error } = await db().rpc('admin_write_result', {
     p_id: tournamentId,
     p_secret: secret,
     p_board: board,
     p_ns: ns,
-    p_row: r ? toRow(tournamentId, r, deviceId()) : null,
+    p_row: r ? toRow(tournamentId, r, device) : null,
   })
   if (error) fail('Skor gönderilemedi.', error)
   return data === true

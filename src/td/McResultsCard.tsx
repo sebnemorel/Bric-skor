@@ -1,10 +1,12 @@
 // Hakem paneli: köprünün Magic Contest'ten getirdiği sonuçlar ve uygulamadakinden farklı olan skorlar.
 import type { McBoardPage, McRow } from '../mc/mcPages'
+import type { McFix } from './useMcAutoFix'
 
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
 
-export default function McResultsCard({ pages, diffs, appCalc, setAppCalc, openBoard, clear }: {
+export default function McResultsCard({ pages, diffs, log, appCalc, setAppCalc, openBoard, clear }: {
   pages: McBoardPage[]
+  log: McFix[]
   diffs: { board: number; ns: number; ew: number; mc: McRow; app: number | null }[]
   appCalc: boolean
   setAppCalc: (v: boolean) => void
@@ -41,15 +43,17 @@ export default function McResultsCard({ pages, diffs, appCalc, setAppCalc, openB
         </p>
       )}
       <p className="text-sm text-slate-600">
-        Oyuncuların ekranı, sonuç linki, büyük ekran ve çıktılar Magic Contest'in puanlarını gösterir. Magic Contest'te
-        "Current standing" yeniden yazdırıldıkça güncellenir. Magic Contest'te sonucu olmayan board'lar sıralamaya girmez.
+        Magic Contest resmî: orada düzeltilen ya da elle girilen skor bu panel açıkken uygulamaya da kendiliğinden yazılır
+        (telefonlar, board detayları, sonuç linki). Magic Contest'li turnuvada düzeltmeyi Magic Contest'te yapın; uygulamada
+        yapılan düzeltme Magic Contest sayfayı yeniden yazınca onunkine döner. Silinen skor uygulamadan silinmez.
       </p>
       {changed.length === 0 ? (
         <p className="text-sm font-medium text-emerald-700">✓ {missing.length === 0 ? "Magic Contest'teki bütün skorlar uygulamadakilerle aynı." : 'Uygulamadaki skorlar Magic Contest\'tekilerle aynı.'}</p>
       ) : (
         <div className="space-y-2">
           <p className="text-sm font-semibold text-red-700">
-            {changed.length} skor Magic Contest'te farklı. Magic Contest'te düzeltildiyse uygulamada da düzeltin (ya da tersi):
+            {changed.length} skor Magic Contest'te farklı ve kendiliğinden düzeltilmedi (hakem kararı, uygulamada daha yeni
+            bir düzeltme ya da hareketle uyuşmayan masa). Gerekirse elle düzeltin:
           </p>
           <ul className="divide-y divide-slate-100 text-sm">
             {changed.map(d => (
@@ -68,6 +72,27 @@ export default function McResultsCard({ pages, diffs, appCalc, setAppCalc, openB
             ))}
           </ul>
         </div>
+      )}
+      {log.length > 0 && (
+        <details className="text-sm" open={log.length <= 5}>
+          <summary className="cursor-pointer font-semibold text-indigo-800">
+            Magic Contest'ten düzeltilenler ({log.length})
+          </summary>
+          <ul className="mt-1 divide-y divide-slate-100">
+            {log.map((f, i) => (
+              <li key={i} className="flex flex-wrap gap-x-3 py-1">
+                <span className="font-semibold">Board {f.board}</span>
+                <span className="text-slate-600">
+                  {f.ns}–{f.ew}
+                </span>
+                <span>
+                  <span className="text-slate-500 line-through">{f.from}</span> → <b>{f.to}</b>
+                </span>
+                {f.at && <span className="text-slate-500">MC {f.at}</span>}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       {missing.length > 0 && (
         <p className="text-sm text-slate-600">

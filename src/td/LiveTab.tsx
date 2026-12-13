@@ -8,6 +8,7 @@ import { useMcBoards } from '../cloud/useMcBoards'
 import { mcDifferences } from '../mc/mcPages'
 import SourceBadge from '../components/SourceBadge'
 import McResultsCard from './McResultsCard'
+import { useMcAutoFix } from './useMcAutoFix'
 import { nameSide, pairLabel, pairNames, type PairNames, type Side } from '../tournament/pairs'
 import { formatResult, isArtificial, resultKey, type Results } from '../tournament/results'
 import { progressCount } from './progress'
@@ -185,6 +186,8 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
   const finished = Boolean(td.finished)
   // bittikten sonra da hakem 7 gün boyunca skor düzeltebilir (telefonlar kilitli)
   const [canFix] = useState(() => Date.now() - td.createdAt < FIX_DAYS * 864e5)
+  // MC'li turnuvada MC'de değişen skor uygulamaya da yazılır (MC resmî)
+  const mcLog = useMcAutoFix(td, m, results, setResults, mc, canFix)
 
   if (editBoard !== null) {
     return (
@@ -311,6 +314,7 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
             <McResultsCard
               pages={mcPages}
               diffs={diffs}
+              log={mcLog}
               appCalc={appCalc}
               setAppCalc={setAppCalc}
               openBoard={b => canFix && setEditBoard(b)}

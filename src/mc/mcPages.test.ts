@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { customMovement, type CustomMovementData } from '../tournament/movement'
-import { mcDifferences, mcStandings, parseMcTable, type McBoardPage } from './mcPages'
+import { mcDifferences, mcRowToResult, mcStandings, parseMcTable, type McBoardPage } from './mcPages'
 import pagesJson from './mcPages.deneme4.json'
 
 // Magic Contest 4.18 "Current standing" board sayfaları (13 Aralık, Deneme4: 3 masa, 6 çift, Expanded Complete Mitchell).
@@ -43,5 +43,25 @@ describe('Magic Contest board sayfaları', () => {
   it('uygulamadan farklı skorlar bulunur', () => {
     const diffs = mcDifferences(pages, (board, ns) => (board === 1 && ns === 1 ? 140 : board === 1 && ns === 6 ? null : (parseMcTable(pages.find(p => p.board === board)!.html).find(r => r.ns === ns)?.score ?? null)))
     expect(diffs.map(d => [d.board, d.ns, d.app, d.mc.score])).toEqual([[1, 1, 140, 110], [1, 6, null, 640]])
+  })
+
+  it("MC satırları uygulamanın skoruna çevrilir (otomatik düzeltme için)", () => {
+    const m = customMovement(data)
+    let n = 0
+    for (const p of pages)
+      for (const row of parseMcTable(p.html)) {
+        const r = mcRowToResult(m, p.board, row)
+        expect(r, `board ${p.board} ${row.ns}-${row.ew}`).not.toBeNull()
+        expect(r!.nsScore).toBe(row.score)
+        n++
+      }
+    expect(n).toBe(36)
+    const b1 = mcRowToResult(m, 1, parseMcTable(pages[0].html)[0])!
+    expect(b1).toMatchObject({ round: 2, table: 3, ns: 6, ew: 5, contract: { level: 2, strain: 'S', doubling: 'XX' }, declarer: 'S', tricks: 8 })
+    // bugünkü düzeltme: 3♥X N −1 → −100 (yeşil board 1)
+    expect(mcRowToResult(m, 1, { ns: 1, ew: 4, contract: '3♥X', declarer: 'N', result: '-1', score: -100, mpNs: 0, mpEw: 4 })).toMatchObject({ tricks: 8, nsScore: -100 })
+    // harekette olmayan masa ya da tutmayan skor → yazılmaz
+    expect(mcRowToResult(m, 1, { ns: 1, ew: 5, contract: '3♦', declarer: 'N', result: '=', score: 110, mpNs: 2, mpEw: 2 })).toBeNull()
+    expect(mcRowToResult(m, 1, { ns: 1, ew: 4, contract: '3♦', declarer: 'N', result: '=', score: 999, mpNs: 2, mpEw: 2 })).toBeNull()
   })
 })
