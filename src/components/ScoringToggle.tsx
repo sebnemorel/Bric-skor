@@ -1,4 +1,4 @@
-// Sıralama puanlaması seçimi: IMP (varsayılan) ya da yüzde (matchpoint).
+// Sıralama puanlaması seçimi: MP (matchpoint yüzdesi, varsayılan) ya da IMP.
 import type { ScoringMode } from '../tournament/standings'
 
 export default function ScoringToggle({ mode, onChange, className = '' }: {
@@ -10,8 +10,8 @@ export default function ScoringToggle({ mode, onChange, className = '' }: {
     <div role="radiogroup" aria-label="Puanlama" className={`inline-flex gap-1 rounded-xl bg-slate-100 p-1 ${className}`}>
       {(
         [
+          ['mp', 'MP'],
           ['imp', 'IMP'],
-          ['mp', 'Yüzde'],
         ] as const
       ).map(([id, label]) => (
         <button

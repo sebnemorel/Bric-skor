@@ -176,7 +176,7 @@ export default function TdPanel() {
   if (bigScreen) {
     const t = loadTd()
     return t ? (
-      <BigScreen td={t} initialMode={params.get('puan') === 'mp' ? 'mp' : 'imp'} />
+      <BigScreen td={t} initialMode={params.get('puan') === 'imp' ? 'imp' : 'mp'} />
     ) : (
       <p className="p-10 text-center text-lg">Bu bilgisayarda açık turnuva yok. Büyük ekranı hakem panelinden aç.</p>
     )

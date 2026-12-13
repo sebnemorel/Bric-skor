@@ -23,7 +23,7 @@ import { useTdLive } from './useTdLive'
 type Doc = 'results' | 'travelers' | 'cards' | 'guide'
 const FILE_PART: Record<Doc, string> = { results: 'sonuclar', travelers: 'frekans_tablolari', cards: 'skor_kartlari', guide: 'masa_kartlari' }
 const DOCS: [Doc, string, string][] = [
-  ['results', 'Sonuç listesi', 'Sıralama, yüzde/IMP, kategoriler'],
+  ['results', 'Sonuç listesi', 'Sıralama, MP/IMP, kategoriler'],
   ['travelers', 'Board frekans tabloları', 'Her boardun bütün masalardaki sonuçları'],
   ['cards', 'Çift skor kartları', 'Her çiftin oynadığı boardlar ve puanları'],
   ['guide', 'Masa yön kartları', 'Masaya konur: her tur kim oturur, kim nereye gider'],
@@ -39,7 +39,7 @@ function Head({ t, title, mode }: { t: TdTournament; title: string; mode?: Scori
       <div>
         <div className="text-xs text-slate-500">
           {t.date} · {t.pairCount} çift · {KIND[movementOf(t).type] ?? ''}
-          {mode && ` · ${mode === 'imp' ? 'IMP (Butler)' : 'Yüzde (matchpoint)'}`}
+          {mode && ` · ${mode === 'imp' ? 'IMP (Butler)' : 'MP (matchpoint)'}`}
         </div>
         <h2 className="text-xl font-bold">
           {t.name} — {title}
@@ -64,7 +64,7 @@ function RankTable({ list, side, howell, names, mode }: { list: Standing[]; side
           <th className={`${th} w-10`}>Sıra</th>
           <th className={`${th} w-16`}>Çift</th>
           <th className={th}>Oyuncular</th>
-          <th className={`${th} w-20 text-right`}>{mode === 'imp' ? 'IMP' : 'Yüzde'}</th>
+          <th className={`${th} w-20 text-right`}>{mode === 'imp' ? 'IMP' : '%'}</th>
           <th className={`${th} w-24 text-right`}>{mode === 'imp' ? 'Board' : 'Puan / Top'}</th>
         </tr>
       </thead>
@@ -354,7 +354,7 @@ export default function Prints({ t }: { t: TdTournament }) {
   const howell = isHowell(m)
   const { results, names, error } = useTdLive(t.id)
   const [doc, setDoc] = useState<Doc>('results')
-  const [mode, setMode] = useState<ScoringMode>(t.movementData?.scoring === 'mp' ? 'mp' : 'imp')
+  const [mode, setMode] = useState<ScoringMode>(t.movementData?.scoring === 'imp' ? 'imp' : 'mp')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const { ns, ew } = pairNumbers(m)

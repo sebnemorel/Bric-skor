@@ -162,7 +162,7 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
-  const [mode, setMode] = useState<ScoringMode>(td.movementData?.scoring === 'mp' ? 'mp' : 'imp') // varsayılan: IMP
+  const [mode, setMode] = useState<ScoringMode>(td.movementData?.scoring === 'imp' ? 'imp' : 'mp') // varsayılan: MP (kulüpte genelde MP oynanıyor)
   const finished = Boolean(td.finished)
   // bittikten sonra da hakem 7 gün boyunca skor düzeltebilir (telefonlar kilitli)
   const [canFix] = useState(() => Date.now() - td.createdAt < FIX_DAYS * 864e5)

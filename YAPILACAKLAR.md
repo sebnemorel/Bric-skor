@@ -74,6 +74,10 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [x] Turnuva bittikten sonra hakem 7 gün boyunca skor düzeltebilir (telefonlar kilitli kalır); bitmiş turnuva da 7 gün içinde başka cihazda açılabilir — 13 Aralık, Mesut abi "ertesi gün skor düzeltip tekrar sonuç alıyoruz", SQL 19
 - [ ] Bitmiş turnuvada çift isimlerini de hakem düzeltebilsin (masterpoint için isimler önemli) — şu an sadece skorlar
 - [ ] (BEKLENİYOR) Masterpoint sonuç dosyası: Magic Contest "Report contest → Master points and rating" federasyona giden dosya gibi; kulüpte hangisi seçiliyor, Mesut abi bakacak. Örnek dosya gelince "Çıktılar"a aynı biçimde ekle
+  - Kulübün sonuç sitesi bricskor.com/antalyabisk: MC'den .txt yükleniyor (tur, masa, rakip, board bazında kontrat/oynayan/sonuç/skor/%). Örnek dosya + hangi MC seçeneği (Report contest → Text file?) bekleniyor. Mesut abi: "Magicten turnuvayı kurup devam etmek lazım" → şimdilik MC + köprü
+- [x] Puanlama düğmesi "Yüzde" → "MP", varsayılan MP (kulüpte genelde MP oynanıyor; MC dosyası IMP diyorsa IMP) — 13 Aralık
+- [ ] (FİKİR, Mesut abi) Kayıt Excel'indeki oturma planını hakem paneline yapıştırma: çift no + lisans numaraları → isimler otomatik, kimse masadan numara girmek zorunda kalmaz
+- [ ] Yeni sürümle MC + köprü denemesi (3 Aralık'tan beri uygulama çok değişti)
 - [ ] (KARAR BEKLİYOR) Vize listesini sunucuya koymak: Mesut abi "kişisel veri sayılmaz" diyor. Yapılırsa listenin tamamı herkese açık olmasın; sadece tek numara soran fonksiyon (numara → isim, kategori, puan)
 - [ ] Federasyonun indirdiği CSV vize dosyasıyla gerçek deneme (başlık adlarını doğrula)
 - [ ] (SONRA) Tek turlu (sabit masa) turnuvada ara: saat durur, "Ara" geri sayımı çıkar, ara bitince tur kaldığı yerden devam eder — şu an ara sadece turlar arasında (13 Aralık)
@@ -131,6 +135,7 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [ ] (FİKİR) Bridgemate uygulaması gibi: oyuncu oynadığı boardları, elleri ve sonuçları oynadıkça görebilsin (Mesut abi video attı, 13 Aralık)
 - [ ] "Kategori otomatik tek" — oturma/departaj konusuyla birlikte konuşulacak
 - [ ] MC'de düzeltilen skor hakem paneline de gelsin (ters köprü: MC sonuçlarını nereye yazıyor, bulunmalı)
+  - 13 Aralık: MC "Result menu → Export results to → Other location" dosyası çözüldü (deneme3, 1. tur): `70,1`…`70,0` dosya; her board `71,1,<board>` / `71,2,-1,-1,<masa-1>,?,0,<sıra>,-1,0…` / sonuçlar / `71,3` `71,3,-1` `71,0`. Sonuç satırı `72,2,<masa-1>,<0|1>,<masa-1>,<0|1>,1,<K-G skor×100000>,0,1,<seviye>,<koz 0♣1♦2♥3♠4SA>,<0/1X/2XX>,<deklaran 0K1D2G3B>,<löve>,0,0,0,0,` (her sonuç 0 ve 1 ile iki kez). Bilinmeyen: 71,2'deki 4. alan (ilk masada 1) ve <sıra> (masa×12+n). Çok turlu bir örnek daha gerekli. Import ile MC'ye skor göndermek / MC'den skor almak için kullanılabilir
 - [ ] (İLERİDE) Uygulama şifreleme / lisans: her kulübe, satılan her kişiye özel şifre; kulübe özel hakem paneli, lisans süresi, yönetim ekranı — 12 Aralık'ta "daha ilerinin konusu" dendi
 - [x] Bir oyuncu = bir telefon (16_oyuncu_baglama.sql): aynı oyuncuyu ikinci telefon seçemez, bir telefon ikinci oyuncuyu seçemez;
       hakem "Çiftler ve isimler"den bağlantıyı kaldırır; uygulama sıfırlanınca telefon aynı oyuncuya döner

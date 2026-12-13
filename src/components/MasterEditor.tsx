@@ -27,7 +27,7 @@ type Slot = { round: number; table: number; ns: number }
 
 type Kind = 'contract' | 'artificial'
 
-export default function MasterEditor({ name, m, results, save, onResults, back, backLabel = 'Sıralama', initialBoard, mode = 'imp' }: {
+export default function MasterEditor({ name, m, results, save, onResults, back, backLabel = 'Sıralama', initialBoard, mode = 'mp' }: {
   name: string
   m: Movement
   results: Results

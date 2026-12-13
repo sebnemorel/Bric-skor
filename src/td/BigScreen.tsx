@@ -173,7 +173,7 @@ export default function BigScreen({ td, initialMode }: { td: TdTournament; initi
           <header className="border-b border-slate-200 pb-[1.5vh]">
             <div className="truncate text-[4vh] font-bold">{td.name}</div>
             <div className="text-[2.3vh] text-slate-500">
-              {td.date} · {mode === 'imp' ? 'IMP' : 'Yüzde'} · {done}/{total} skor girildi
+              {td.date} · {mode === 'imp' ? 'IMP' : 'MP'} · {done}/{total} skor girildi
               {!live && ' · bağlanıyor…'}
             </div>
           </header>
@@ -210,7 +210,7 @@ export default function BigScreen({ td, initialMode }: { td: TdTournament; initi
           </button>
         ))}
         <button type="button" onClick={() => setMode(mode === 'imp' ? 'mp' : 'imp')} className="rounded-full bg-slate-100 px-4 py-2 text-sm text-slate-700">
-          {mode === 'imp' ? 'Yüzdeye geç' : "IMP'ye geç"}
+          {mode === 'imp' ? "MP'ye geç" : "IMP'ye geç"}
         </button>
         <button type="button" onClick={toggleFull} className="rounded-full bg-emerald-700 px-4 py-2 text-sm text-white">
           ⛶ Tam ekran
