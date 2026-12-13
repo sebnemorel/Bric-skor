@@ -3,7 +3,9 @@ import type { Movement } from '../tournament/movement'
 import { CATEGORIES, pairCategories, pairNames, type Category } from '../tournament/pairs'
 import { formatResult, isArtificial } from '../tournament/results'
 import { rankSubset, signedImps, type ScoringMode } from '../tournament/standings'
-import { standingsFor } from '../tournament/standingsFor'
+import { officialStandings } from '../tournament/standingsFor'
+import { useMcBoards } from '../cloud/useMcBoards'
+import SourceBadge from './SourceBadge'
 import ScoringToggle from './ScoringToggle'
 import { isHowell, sharedNumbers } from '../tournament/movement'
 import type { Tournament } from '../tournament/storage'
@@ -12,8 +14,10 @@ import { BackButton, Card } from './ui'
 
 type Side = 'ns' | 'ew'
 
-export default function Standings({ tournament, m, back, backLabel = 'Turlar', banner }: {
+export default function Standings({ tournament, m, back, backLabel = 'Turlar', banner, cloudId }: {
   tournament: Tournament
+  /** buluttaki turnuva kimliği (arşivden açılınca); yoksa tournament.cloud.id */
+  cloudId?: string
   m: Movement
   back: () => void
   backLabel?: string
@@ -28,7 +32,8 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
 
   const howell = isHowell(m) // tek sıralama
   const shared = sharedNumbers(m) // numaralar tekil: isimler 'NS-n' altında
-  const st = useMemo(() => standingsFor(m, tournament.results, mode), [tournament.results, m, mode])
+  const mc = useMcBoards(cloudId ?? tournament.cloud?.id)
+  const st = useMemo(() => officialStandings(m, tournament.results, mode, mc), [tournament.results, m, mode, mc])
 
   const pairSide = shared || side === 'ns' ? 'NS' : 'EW'
   const names = tournament.names
@@ -54,6 +59,7 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
             Sıralama · {imp ? 'IMP (Butler)' : 'MP (matchpoint yüzdesi)'}
             {howell ? ' · Howell (tek sıralama)' : ''}
           </div>
+          {mode === 'mp' && (mc.length > 0 || st.source.kind === 'mc') && <SourceBadge source={st.source} className="mt-1" />}
         </div>
         <ScoringToggle mode={mode} onChange={setMode} className="shrink-0" />
       </Card>

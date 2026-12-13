@@ -1,6 +1,7 @@
 // Sonuçları tarihli dosya olarak kaydetme: dosya adı ve Excel sayfalarının satırları.
 import { isHowell, movementOf, sharedNumbers } from '../tournament/movement'
-import { standingsFor } from '../tournament/standingsFor'
+import { officialStandings, sourceText } from '../tournament/standingsFor'
+import type { McBoardPage } from '../mc/mcPages'
 import { CATEGORIES, nameSide, pairCategories, pairKey, pairLabel, type PairNames, type Side } from '../tournament/pairs'
 import { isArtificial, type Results } from '../tournament/results'
 import { rankSubset, type ScoringMode, type Standing } from '../tournament/standings'
@@ -38,11 +39,11 @@ export interface SheetRows {
 const KIND: Record<string, string> = { mitchell: 'Mitchell', 'skip-mitchell': 'Mitchell', howell: 'Howell', stationary: 'Sabit masalar', custom: 'Özel hareket' }
 
 /** Excel'e yazılacak iki sayfa: sıralamalar ve board sonuçları. */
-export function resultSheets(t: TdTournament, results: Results, names: PairNames, mode: ScoringMode): SheetRows[] {
+export function resultSheets(t: TdTournament, results: Results, names: PairNames, mode: ScoringMode, mc: McBoardPage[] = []): SheetRows[] {
   const m = movementOf(t)
   const howell = sharedNumbers(m) // numaralar tekil: isimler 'NS-n' altında
   const one = isHowell(m) // tek sıralama
-  const st = standingsFor(m, results, mode)
+  const st = officialStandings(m, results, mode, mc)
 
   // --- Sıralama ---
   const rows: Cell[][] = []
@@ -50,6 +51,7 @@ export function resultSheets(t: TdTournament, results: Results, names: PairNames
   rows.push([`${t.name} — Sonuçlar`])
   bold.push(0)
   rows.push([`${t.date} · ${t.pairCount} çift · ${KIND[m.type] ?? ''} · ${mode === 'imp' ? 'IMP (Butler)' : 'Yüzde (matchpoint)'}`])
+  if (st.source.kind === 'mc') rows.push([`Puanlar: ${sourceText(st.source)}`])
   rows.push([])
   const group = (title: string, side: Side, list: Standing[]) => {
     rows.push([title])
@@ -118,15 +120,17 @@ export function resultSheets(t: TdTournament, results: Results, names: PairNames
  * Magic Contest'in metin listesi gibi düz yazı sonuç listesi (.txt):
  * sıra, yüzde (virgüllü) ya da IMP, çift ve isimler hizalı; beşerli gruplar.
  */
-export function resultText(t: TdTournament, results: Results, names: PairNames, mode: ScoringMode): string {
+export function resultText(t: TdTournament, results: Results, names: PairNames, mode: ScoringMode, mc: McBoardPage[] = []): string {
   const m = movementOf(t)
   const howell = sharedNumbers(m) // numaralar tekil: isimler 'NS-n' altında
   const one = isHowell(m) // tek sıralama
-  const st = standingsFor(m, results, mode)
+  const st = officialStandings(m, results, mode, mc)
   const fmt = (s: Standing) =>
     s.boards === 0 ? '' : mode === 'imp' ? (s.imps > 0 ? `+${s.imps}` : String(s.imps)) : s.percent.toFixed(1).replace('.', ',')
   const lines: string[] = []
-  lines.push(t.name, `${t.date} · ${t.pairCount} çift · ${KIND[m.type] ?? ''} · ${mode === 'imp' ? 'IMP' : 'MP'}`, '')
+  lines.push(t.name, `${t.date} · ${t.pairCount} çift · ${KIND[m.type] ?? ''} · ${mode === 'imp' ? 'IMP' : 'MP'}`)
+  if (st.source.kind === 'mc') lines.push(`Puanlar: ${sourceText(st.source)}`)
+  lines.push('')
   const block = (title: string, side: Side, list: Standing[]) => {
     lines.push(title, '-'.repeat(title.length))
     list.forEach((s, i) => {
@@ -146,16 +150,16 @@ export function resultText(t: TdTournament, results: Results, names: PairNames, 
   return lines.join('\r\n')
 }
 
-export function downloadText(t: TdTournament, results: Results, names: PairNames, mode: ScoringMode) {
+export function downloadText(t: TdTournament, results: Results, names: PairNames, mode: ScoringMode, mc: McBoardPage[] = []) {
   // BOM: Not Defteri Türkçe karakterleri doğru göstersin
-  const blob = new Blob(['\uFEFF' + resultText(t, results, names, mode)], { type: 'text/plain;charset=utf-8' })
+  const blob = new Blob(['\uFEFF' + resultText(t, results, names, mode, mc)], { type: 'text/plain;charset=utf-8' })
   saveBlob(blob, `${resultFileName(t)}.txt`)
 }
 
 /** Excel dosyasını oluşturup indirir. Kütüphane sadece gerektiğinde yüklenir. */
-export async function downloadExcel(t: TdTournament, results: Results, names: PairNames, mode: ScoringMode) {
+export async function downloadExcel(t: TdTournament, results: Results, names: PairNames, mode: ScoringMode, mc: McBoardPage[] = []) {
   const { default: writeXlsxFile } = await import('write-excel-file/universal-single-thread')
-  const sheets = resultSheets(t, results, names, mode).map(s => ({
+  const sheets = resultSheets(t, results, names, mode, mc).map(s => ({
     sheet: s.sheet,
     columns: s.widths.map(width => ({ width })),
     data: s.rows.map((row, i) =>

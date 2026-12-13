@@ -4,7 +4,8 @@
 import { useEffect, useState } from 'react'
 import { isHowell, movementOf, sharedNumbers } from '../tournament/movement'
 import { nameSide, pairLabel, pairNames, type PairNames, type Side } from '../tournament/pairs'
-import { standingsFor } from '../tournament/standingsFor'
+import { officialStandings, sourceText } from '../tournament/standingsFor'
+import { useMcBoards } from '../cloud/useMcBoards'
 import { signedImps, type ScoringMode, type Standing } from '../tournament/standings'
 import { formatClock, isRunning, remainingSec, urgency, type TimerState } from '../timer/timer'
 import { useTimer } from '../timer/useTimer'
@@ -148,7 +149,8 @@ export default function BigScreen({ td, initialMode }: { td: TdTournament; initi
     return () => window.removeEventListener('keydown', onKey)
   }, [td.name])
 
-  const st = standingsFor(m, results, mode)
+  const mc = useMcBoards(td.id)
+  const st = officialStandings(m, results, mode, mc)
   const lists: BigList[] = isHowell(m)
     ? [{ title: 'Genel sıralama', side: 'NS', list: st.ns }]
     : [
@@ -174,6 +176,7 @@ export default function BigScreen({ td, initialMode }: { td: TdTournament; initi
             <div className="truncate text-[4vh] font-bold">{td.name}</div>
             <div className="text-[2.3vh] text-slate-500">
               {td.date} · {mode === 'imp' ? 'IMP' : 'MP'} · {done}/{total} skor girildi
+              {st.source.kind === 'mc' && <span className="text-indigo-700"> · 🎩 puanlar {sourceText(st.source)}</span>}
               {!live && ' · bağlanıyor…'}
             </div>
           </header>

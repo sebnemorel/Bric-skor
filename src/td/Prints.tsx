@@ -3,7 +3,8 @@
 import { useState, type ReactNode } from 'react'
 import ScoringToggle from '../components/ScoringToggle'
 import { movementOf, pairNumbers, sharedNumbers, type Movement } from '../tournament/movement'
-import { standingsFor } from '../tournament/standingsFor'
+import { officialStandings, sourceText, type StandingsSource } from '../tournament/standingsFor'
+import { useMcBoards } from '../cloud/useMcBoards'
 import { CATEGORIES, nameSide, pairCategories, pairLabel, pairNames, type PairNames, type Side } from '../tournament/pairs'
 import { isArtificial, type Results } from '../tournament/results'
 import {
@@ -32,13 +33,14 @@ const KIND: Record<string, string> = { mitchell: 'Mitchell', 'skip-mitchell': 'M
 const th = 'border-b border-slate-300 px-1.5 py-1 text-left text-xs font-semibold text-slate-600'
 const td = 'border-b border-slate-100 px-1.5 py-1'
 
-function Head({ t, title, mode }: { t: TdTournament; title: string; mode?: ScoringMode }) {
+function Head({ t, title, mode, note }: { t: TdTournament; title: string; mode?: ScoringMode; note?: string }) {
   return (
     <header className="mb-3 flex items-end justify-between border-b-2 border-slate-800 pb-1">
       <div>
         <div className="text-xs text-slate-500">
           {t.date} · {t.pairCount} çift · {KIND[movementOf(t).type] ?? ''}
           {mode && ` · ${mode === 'imp' ? 'IMP (Butler)' : 'MP (matchpoint)'}`}
+          {note && ` · ${note}`}
         </div>
         <h2 className="text-xl font-bold">
           {t.name} — {title}
@@ -89,7 +91,7 @@ function RankTable({ list, side, howell, names, mode }: { list: Standing[]; side
   )
 }
 
-function ResultsDoc({ t, st, howell, names, mode }: { t: TdTournament; st: StandingsResult; howell: boolean; names: PairNames; mode: ScoringMode }) {
+function ResultsDoc({ t, st, howell, names, mode }: { t: TdTournament; st: StandingsResult & { source?: StandingsSource }; howell: boolean; names: PairNames; mode: ScoringMode }) {
   const groups: { title: string; side: Side; list: Standing[] }[] = howell && st.ew.length === 0
     ? [{ title: 'Genel sıralama', side: 'NS', list: st.ns }]
     : [
@@ -105,7 +107,7 @@ function ResultsDoc({ t, st, howell, names, mode }: { t: TdTournament; st: Stand
   )
   return (
     <Page last>
-      <Head t={t} title="Sonuç listesi" mode={mode} />
+      <Head t={t} title="Sonuç listesi" mode={mode} note={st.source?.kind === 'mc' ? `puanlar ${sourceText(st.source)}` : undefined} />
       <div className="space-y-5">
         {groups.map(g => (
           <div key={g.title}>
@@ -356,7 +358,8 @@ export default function Prints({ t }: { t: TdTournament }) {
   const [mode, setMode] = useState<ScoringMode>(t.movementData?.scoring === 'imp' ? 'imp' : 'mp')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const st = standingsFor(m, results, mode)
+  const mc = useMcBoards(t.id)
+  const st = officialStandings(m, results, mode, mc)
   const entered = Object.keys(results).length
 
   return (
@@ -388,7 +391,7 @@ export default function Prints({ t }: { t: TdTournament }) {
                 onClick={() => {
                   setSaving(true)
                   setSaveError(null)
-                  downloadExcel(t, results, names, mode)
+                  downloadExcel(t, results, names, mode, mc)
                     .catch(e => setSaveError(`Excel oluşturulamadı: ${(e as Error).message}`))
                     .finally(() => setSaving(false))
                 }}
@@ -400,7 +403,7 @@ export default function Prints({ t }: { t: TdTournament }) {
             {doc === 'results' && (
               <button
                 type="button"
-                onClick={() => downloadText(t, results, names, mode)}
+                onClick={() => downloadText(t, results, names, mode, mc)}
                 className="h-11 rounded-xl border border-emerald-700 bg-white px-4 font-semibold text-emerald-800"
               >
                 📄 Metin (.txt) olarak kaydet

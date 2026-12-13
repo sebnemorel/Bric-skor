@@ -6,6 +6,7 @@ import type { PairInfo, PairNames, PlayerCategory } from '../tournament/pairs'
 import { resultKey, type BoardResult, type Results } from '../tournament/results'
 import { fromRow, pairFromRow, pairToRow, toRow, type PairRow, type ResultRow } from './sync'
 import type { TimerCommand, TimerRow } from '../timer/timer'
+import type { McBoardPage } from '../mc/mcPages'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -496,5 +497,45 @@ export async function tdListClaims(tournamentId: string, secret: string): Promis
 export async function tdReleaseClaim(tournamentId: string, secret: string, slot: PlayerSlot): Promise<boolean> {
   const { data, error } = await db().rpc('td_release_claim', { p_id: tournamentId, p_secret: secret, p_slot: slot })
   if (error) fail('Bağlantı kaldırılamadı.', error)
+  return data === true
+}
+
+// ---------------- Magic Contest → uygulama (20_mc_sonuclari.sql) ----------------
+
+type McRowDb = { board: number; data: Partial<McBoardPage>; updated_at: string }
+const mcFromRow = (r: McRowDb): McBoardPage => ({
+  board: r.board,
+  date: String(r.data.date ?? ''),
+  name: String(r.data.name ?? ''),
+  created: String(r.data.created ?? ''),
+  scoring: String(r.data.scoring ?? ''),
+  html: String(r.data.html ?? ''),
+  receivedAt: r.updated_at,
+})
+
+/** Köprünün gönderdiği MC board sayfaları. SQL 20 çalıştırılmadıysa boş döner. */
+export async function fetchMcBoards(tournamentId: string): Promise<McBoardPage[]> {
+  const { data, error } = await db().from('mc_boards').select('board,data,updated_at').eq('tournament_id', tournamentId)
+  if (error || !data) return []
+  return (data as McRowDb[]).map(mcFromRow)
+}
+
+export function subscribeMcBoards(tournamentId: string, onChange: (page: McBoardPage | null) => void): () => void {
+  const channel: RealtimeChannel = db()
+    .channel(`mc:${tournamentId}:${Math.random().toString(36).slice(2, 8)}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'mc_boards', filter: `tournament_id=eq.${tournamentId}` }, payload => {
+      if (payload.eventType === 'DELETE') onChange(null)
+      else onChange(mcFromRow(payload.new as McRowDb))
+    })
+    .subscribe()
+  return () => {
+    void db().removeChannel(channel)
+  }
+}
+
+/** Hakem: MC verisini siler (uygulama yine kendi hesabını gösterir). */
+export async function clearMcBoards(tournamentId: string, secret: string): Promise<boolean> {
+  const { data, error } = await db().rpc('td_clear_mc', { p_id: tournamentId, p_secret: secret })
+  if (error) fail("Magic Contest verisi silinemedi (20_mc_sonuclari.sql çalıştırıldı mı?).", error)
   return data === true
 }

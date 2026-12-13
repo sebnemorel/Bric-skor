@@ -1,11 +1,15 @@
 // Hakem ekranı · canlı kontrol: tur süresi, masa ilerlemesi, sıralama, skor düzeltme, bitirme.
 import { useEffect, useRef, useState } from 'react'
-import { adminWriteResult, finishTournament, upsertPair, type Player } from '../cloud/api'
+import { adminWriteResult, clearMcBoards, finishTournament, upsertPair, type Player } from '../cloud/api'
 import MasterEditor from '../components/MasterEditor'
 import { isHowell, sharedNumbers, type Movement, movementOf } from '../tournament/movement'
-import { standingsFor } from '../tournament/standingsFor'
+import { officialStandings } from '../tournament/standingsFor'
+import { useMcBoards } from '../cloud/useMcBoards'
+import { mcDifferences } from '../mc/mcPages'
+import SourceBadge from '../components/SourceBadge'
+import McResultsCard from './McResultsCard'
 import { nameSide, pairLabel, pairNames, type PairNames, type Side } from '../tournament/pairs'
-import { formatResult, resultKey, type Results } from '../tournament/results'
+import { formatResult, isArtificial, resultKey, type Results } from '../tournament/results'
 import { progressCount } from './progress'
 import ScoringToggle from '../components/ScoringToggle'
 import { signedImps, type ScoringMode, type Standing } from '../tournament/standings'
@@ -167,6 +171,8 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
     }
   }, [names, players, td.id, td.finished])
   const { timer, now, setLocal } = useTimer(td.id)
+  const mc = useMcBoards(td.id)
+  const [appCalc, setAppCalc] = useState(false) // MC verisi varken uygulamanın hesabını görmek için
   // başka bir hakem cihazı eksik çifti değiştirdiyse burada da güncelle
   useBye(td.id, b => {
     if (!sameBye(td.bye, b)) onBye(b)
@@ -199,7 +205,13 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
   }
 
   const { done, total } = progressCount(m, results)
-  const st = standingsFor(m, results, mode)
+  const st = officialStandings(m, results, mode, appCalc ? [] : mc)
+  const mcPages = mc.filter(p => p.board >= 1 && p.board <= m.totalBoards)
+  const diffs = mcDifferences(mcPages, (b, ns) => {
+    const r = results[resultKey(b, ns)]
+    return r && (isArtificial(r) || r.adj) ? undefined : (r?.nsScore ?? null)
+  })
+  const diffBoards = new Set(diffs.filter(d => d.app !== null).map(d => d.board))
   const allBoards = [...new Set(m.rounds.flat().flatMap(a => a.boards))].sort((x, y) => x - y)
   const suggested = Math.round(td.boardsPerRound * MINUTES_PER_BOARD)
   const dups = tournamentDuplicates(m, names)
@@ -288,6 +300,20 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
 
           {hasBye(td) && !finished && <ByeCard td={td} names={names} currentRound={timer?.round ?? null} onBye={onBye} />}
 
+          {mcPages.length > 0 && (
+            <McResultsCard
+              pages={mcPages}
+              diffs={diffs}
+              appCalc={appCalc}
+              setAppCalc={setAppCalc}
+              openBoard={b => canFix && setEditBoard(b)}
+              clear={async () => {
+                if (!window.confirm("Magic Contest'ten gelen sonuçlar silinsin mi? Sıralama yine uygulamanın hesabıyla gösterilir. (Köprü açıksa MC'de sıralamayı yeniden yazdırınca tekrar gelir.)")) return
+                await clearMcBoards(td.id, td.adminSecret).catch(e => setMsg((e as Error).message))
+              }}
+            />
+          )}
+
           <ProgressGrid m={m} results={results} currentRound={timer?.round ?? null} openBoard={b => canFix && setEditBoard(b)} />
 
           <section className="rounded-2xl bg-white p-4 shadow-sm">
@@ -302,14 +328,15 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
             <div className="flex flex-wrap gap-1.5">
               {allBoards.map(b => {
                 const n = Object.values(results).filter(r => r.board === b).length
+                const diff = diffBoards.has(b)
                 return (
                   <button
                     key={b}
                     type="button"
                     disabled={!canFix}
                     onClick={() => setEditBoard(b)}
-                    className="h-10 min-w-10 rounded-lg bg-slate-100 px-2 font-semibold hover:bg-emerald-100 disabled:opacity-50"
-                    title={`${n} sonuç`}
+                    className={`h-10 min-w-10 rounded-lg px-2 font-semibold disabled:opacity-50 ${diff ? 'bg-red-100 text-red-800 ring-2 ring-red-300 hover:bg-red-200' : 'bg-slate-100 hover:bg-emerald-100'}`}
+                    title={diff ? `${n} sonuç · Magic Contest'te farklı` : `${n} sonuç`}
                   >
                     {b}
                   </button>
@@ -324,6 +351,7 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
             <h2 className="text-lg font-bold">Canlı sıralama</h2>
             <ScoringToggle mode={mode} onChange={setMode} />
           </div>
+          {mode === 'mp' && (mcPages.length > 0 || st.source.kind === 'mc') && <SourceBadge source={st.source} />}
           {howell ? (
             <StandingList title="Bütün çiftler" list={st.ns} side="NS" howell names={names} mode={mode} />
           ) : (

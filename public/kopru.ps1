@@ -4,6 +4,10 @@
 # Telefonlardan gelen onaylı skorları Magic Contest'in .bws dosyasına (ReceivedData tablosu)
 # Bridgemate'in yazdığı biçimde yazar. Magic Contest skorları Bridgemate'ten gelmiş gibi okur.
 #
+# Ters yön: Magic Contest'te "Current standing" yazdırılınca Outbox klasörüne düşen board sayfalarını
+# (magiccontest-1.htm, -2.htm …) okur ve her board'un Magic Contest sonucunu uygulamaya gönderir.
+# Sadece bu turnuvanın sayfaları alınır (sayfadaki tarih + ad, .bws dosyasının adıyla eşleşmeli).
+#
 # Çalıştırma (bu dosyanın olduğu klasörde PowerShell aç):
 #   powershell -ExecutionPolicy Bypass -File .\kopru.ps1
 # Durdurmak için: Ctrl+C. Tekrar başlatınca kaldığı yerden devam eder.
@@ -17,6 +21,7 @@ $AnonKey        = '__KEY__'
 $TournamentId   = '__TID__'
 $TournamentName = '__NAME__'
 $Section        = __SECTION__
+$HakemSecret    = '__SECRET__'
 $PollSeconds    = 5
 
 $ErrorActionPreference = 'Stop'
@@ -170,6 +175,94 @@ function Slot-Of($conn, [int]$id) {
 $headers = @{ apikey = $AnonKey; Authorization = "Bearer $AnonKey" }
 $uri = $SupabaseUrl + '/rest/v1/results?select=board,ns,ew,round,table_no,passed,contract,declarer,tricks&tournament_id=eq.' + $TournamentId
 
+# ---------------- Magic Contest → uygulama (board sayfaları) ----------------
+# Uygulamadan Magic Contest'e giden kısımdan tamamen ayrı çalışır: burada bir hata olsa da skor yazma sürer.
+function Norm-Name([string]$s) {
+  $t = $s.ToLowerInvariant().Replace([string][char]0x0131, 'i')
+  return ($t -replace '[^\p{L}\p{Nd}]', '')
+}
+$mcKey = Norm-Name ([IO.Path]::GetFileNameWithoutExtension($BwsPath))
+$mcEnabled = $HakemSecret -and -not $HakemSecret.StartsWith('__')
+$outboxDirs = @(
+  (Join-Path (Split-Path (Split-Path $BwsPath -Parent) -Parent) 'Magic Contest Outbox'),
+  (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Magic Contest Outbox')
+) | Select-Object -Unique
+$mcSent = @{}     # dosya → gönderilen tablonun imzası
+$mcSeen = @{}     # dosya → son okunan değiştirilme zamanı
+$mcWarned = @{}
+$cp1254 = [Text.Encoding]::GetEncoding(1254)
+$rx = [Text.RegularExpressions.RegexOptions]'IgnoreCase, Singleline'
+function Meta([string]$html, [string]$name) {
+  $m = [regex]::Match($html, '<meta\s+name=' + $name + '\s+content="([^"]*)"', $rx)
+  if ($m.Success) { return $m.Groups[1].Value } else { return '' }
+}
+$mcUri = $SupabaseUrl + '/rest/v1/rpc/td_put_mc_board'
+$mcHeaders = @{ apikey = $AnonKey; Authorization = "Bearer $AnonKey" }
+
+function Sync-McPages {
+  if (-not $mcEnabled) { return }
+  foreach ($dir in $outboxDirs) {
+    if (-not (Test-Path $dir)) { continue }
+    foreach ($f in Get-ChildItem -Path $dir -Filter 'magiccontest-*.htm' -File -ErrorAction SilentlyContinue) {
+      if ($f.Name -notmatch '^magiccontest-\d+\.htm$') { continue }
+      $stamp = '{0}|{1}' -f $f.LastWriteTimeUtc.Ticks, $f.Length
+      if ($mcSeen[$f.FullName] -eq $stamp) { continue }
+      try {
+        $html = [IO.File]::ReadAllText($f.FullName, $cp1254)
+      } catch { continue } # Magic Contest hâlâ yazıyor olabilir: sonraki turda tekrar denenir
+      $date = Meta $html 'ContestDate'
+      $name = Meta $html 'ContestName'
+      $created = Meta $html 'Created'
+      $boardM = [regex]::Match($html, 'size=6>\s*<B>(\d+)</B>', $rx)
+      $tableM = [regex]::Match($html, '<center>(.*?)</center>', $rx)
+      if (-not $boardM.Success -or -not $tableM.Success) { $mcSeen[$f.FullName] = $stamp; continue }
+      if ((Norm-Name ($date + $name)) -ne $mcKey) {
+        $mcSeen[$f.FullName] = $stamp
+        $w = "$date $name"
+        if (-not $mcWarned.ContainsKey($w)) {
+          $mcWarned[$w] = $true
+          Say ("Outbox'taki sayfalar başka bir turnuvanın ({0} · {1}); bu turnuvanınkiler bekleniyor." -f $date, $name) 'DarkYellow'
+        }
+        continue
+      }
+      $board = [int]$boardM.Groups[1].Value
+      $table = $tableM.Groups[1].Value
+      $sig = '{0}|{1}' -f $created, $table.GetHashCode()
+      if ($mcSent[$f.FullName] -eq $sig) { $mcSeen[$f.FullName] = $stamp; continue }
+      $body = @{
+        p_id = $TournamentId; p_secret = $HakemSecret; p_board = $board
+        p_data = @{ date = $date; name = $name; created = $created; scoring = (Meta $html 'ScoringType'); html = $table }
+      } | ConvertTo-Json -Depth 4 -Compress
+      try {
+        $ok = Invoke-RestMethod -Method Post -Uri $mcUri -Headers $mcHeaders -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 20
+      } catch {
+        if ($_.Exception.Message -match '404|PGRST202') {
+          Say "Magic Contest sonuçları gönderilemiyor: sunucuda 20_mc_sonuclari.sql çalıştırılmamış." 'Red'
+          $script:mcEnabled = $false
+          return
+        }
+        throw
+      }
+      if ($ok -ne $true) {
+        Say "Magic Contest sonuçları reddedildi (hakem kodu geçersiz ya da turnuva 7 günden eski). Köprüyü hakem panelinden yeniden indirin." 'Red'
+        $script:mcEnabled = $false
+        return
+      }
+      $mcSent[$f.FullName] = $sig
+      $mcSeen[$f.FullName] = $stamp
+      Say ("Magic Contest → uygulama: Board {0} sonuçları gönderildi ({1})" -f $board, $created) 'DarkCyan'
+    }
+  }
+}
+if ($mcEnabled) {
+  $found = @($outboxDirs | Where-Object { Test-Path $_ })
+  if ($found.Count -gt 0) { Say ("Magic Contest sonuçları izleniyor: {0}" -f $found[0]) 'Green' }
+  else { Say "Magic Contest Outbox klasörü henüz yok; Magic Contest'te sıralama yazdırılınca izlenecek." 'DarkYellow' }
+  Say "   Magic Contest'te Result → Current standing → Board result'ları yazdırdıkça puanlar uygulamaya gelir." 'Gray'
+} else {
+  Say "Bu köprüde hakem kodu yok: Magic Contest sonuçları uygulamaya gönderilmeyecek (hakem panelinden yeniden indirin)." 'DarkYellow'
+}
+
 Say "Her $PollSeconds saniyede bir telefonlardan gelen skorlar kontrol ediliyor. Durdurmak için Ctrl+C." 'Green'
 Write-Host ''
 
@@ -232,5 +325,6 @@ while ($true) {
     if ($conn) { try { $conn.Close() } catch { } }
     Say ("Hata: {0} (tekrar denenecek)" -f $_.Exception.Message) 'Red'
   }
+  try { Sync-McPages } catch { Say ("Magic Contest sayfaları: {0} (tekrar denenecek)" -f $_.Exception.Message) 'Red' }
   Start-Sleep -Seconds $PollSeconds
 }

@@ -5,7 +5,7 @@ import kopruTemplate from '../../public/kopru.ps1?raw'
 const ps = (s: string) => s.replace(/'/g, "''") // PowerShell tek tırnak kaçışı
 
 export function buildBridgeScript(
-  t: { id: string; name: string; mc?: { section: number } },
+  t: { id: string; name: string; mc?: { section: number }; adminSecret?: string },
   url: string,
   anonKey: string,
   template: string = kopruTemplate,
@@ -16,6 +16,7 @@ export function buildBridgeScript(
     .replace('__TID__', ps(t.id))
     .replace('__NAME__', ps(t.name))
     .replace('__SECTION__', String(t.mc?.section ?? 1))
+    .replace('__SECRET__', ps(t.adminSecret ?? ''))
 }
 
 const MARKER = '###KOPRU' + '###'

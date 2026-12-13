@@ -200,6 +200,7 @@ export default function Archive({ initialId = null }: { initialId?: string | nul
     return (
       <Standings
         tournament={t}
+        cloudId={open.entry.id}
         m={m}
         back={() => {
           setOpen(null)

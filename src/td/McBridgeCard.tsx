@@ -55,6 +55,10 @@ export default function McBridgeCard({ t }: { t: TdTournament }) {
         </li>
         <li>Açılan pencerede bu turnuvanın <b>.bws</b> dosyasını seç. "Bağlantı tamam" yazınca köprü çalışıyor demektir.</li>
         <li>Masalarda skor girildikçe pencerede "Masa 3 · Board 7: 4 S = yazıldı" gibi satırlar çıkar; Magic Contest skorları okur.</li>
+        <li>
+          Ters yön: Magic Contest'te <b>Result → Current standing</b> ile board sonuçlarını yazdırınca köprü onları uygulamaya
+          gönderir; canlı sıralama, oyuncu ekranları ve sonuç linki Magic Contest'in puanlarını gösterir.
+        </li>
         <li>Turnuva bitene kadar pencereyi kapatma. Kapanırsa kopru.cmd'ye tekrar çift tıkla, kaldığı yerden devam eder.</li>
       </ol>
       <details className="text-xs text-slate-500">
@@ -72,6 +76,9 @@ export default function McBridgeCard({ t }: { t: TdTournament }) {
       <p className="text-xs text-slate-500">
         Magic Contest'te sonuç ekranında sağ üstteki <b>Bridgemate</b> kutusu işaretli olmalı ("Importing Bridgemate results…").
         "Lock file bulunamadı / BCS" uyarısına <b>Evet</b> de; BCS'yi açmaya gerek yok, köprü onun yerine geçer.
+      </p>
+      <p className="text-xs text-slate-500">
+        Köprü dosyası bu turnuvanın hakem kodunu içerir (Magic Contest sonuçlarını yazabilmek için): başkasıyla paylaşma.
       </p>
       <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900">
         <b>Düzeltmeler:</b> Burada bir skoru düzeltirsen köprü dosyadaki eski skoru siler, doğrusunu yazar. Magic Contest dolu

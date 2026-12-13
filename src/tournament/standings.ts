@@ -222,3 +222,5 @@ export function groupStandings(results: Results, nsPairs: number[], ewPairs: num
   return { ns: a.ns, ew: b.ns, boards: a.boards }
 }
 
+/** Hazır toplamları sıralar (ör. Magic Contest'in puanlarından). */
+export const rankList = (list: Omit<Standing, 'place'>[], mode: ScoringMode = 'mp') => rank(list, mode)
