@@ -1,6 +1,6 @@
 // Hakem paneli · turnuva sürerken çiftlerin isimlerini görme ve düzeltme (lisans no → isim vize listesinden).
 import { useCallback, useEffect, useState } from 'react'
-import { tdListClaims, tdReleaseClaim, upsertPair, type Player } from '../cloud/api'
+import { tdListClaims, tdReleaseClaim, tdWritePair, upsertPair, type Player } from '../cloud/api'
 import { sharedNumbers, pairNumbers, type Movement } from '../tournament/movement'
 import { nameSide, pairCategoriesFromPlayers, pairKey, pairLabel, type PairInfo, type PairNames, type Side } from '../tournament/pairs'
 import { buildLookup, loadVize } from './vize'
@@ -10,8 +10,8 @@ type Draft = { mp1: string; player1: string; mp2: string; player2: string }
 
 const toDraft = (p: PairInfo | undefined): Draft => ({ mp1: p?.mp1 ?? '', player1: p?.player1 ?? '', mp2: p?.mp2 ?? '', player2: p?.player2 ?? '' })
 
-function Row({ tid, side, n, howell, info, find, others, dup, claimed, onRelease }: {
-  tid: string
+function Row({ savePair, side, n, howell, info, find, others, dup, claimed, onRelease }: {
+  savePair: (key: string, info: PairInfo) => Promise<void>
   side: Side
   n: number
   howell: boolean
@@ -65,7 +65,7 @@ function Row({ tid, side, n, howell, info, find, others, dup, claimed, onRelease
         return
       }
       const cats = info?.categories?.length ? info.categories : pairCategoriesFromPlayers(find(a)?.categories, find(b)?.categories)
-      await upsertPair(tid, key, { ...(info ?? {}), player1, player2, mp1: a || undefined, mp2: b || undefined, categories: cats })
+      await savePair(key, { ...(info ?? {}), player1, player2, mp1: a || undefined, mp2: b || undefined, categories: cats })
       setD(null)
     } catch (e) {
       setErr((e as Error).message)
@@ -127,14 +127,19 @@ function Row({ tid, side, n, howell, info, find, others, dup, claimed, onRelease
   )
 }
 
-export default function PairNamesCard({ tid, secret, m, names, players }: {
+export default function PairNamesCard({ tid, secret, m, names, players, finished = false, mc = false }: {
   tid: string
   secret: string
+  /** bitmiş turnuva: isimler hakem anahtarıyla yazılır (telefonlar kilitli) */
+  finished?: boolean
+  /** Magic Contest'li turnuva */
+  mc?: boolean
   m: Movement
   names: PairNames
   players: Player[]
 }) {
   const [open, setOpen] = useState(false)
+  const savePair = (key: string, info: PairInfo) => (finished ? tdWritePair(tid, secret, key, info) : upsertPair(tid, key, info))
   const [claims, setClaims] = useState<string[]>([])
   const loadClaims = useCallback(() => {
     tdListClaims(tid, secret)
@@ -199,8 +204,15 @@ export default function PairNamesCard({ tid, secret, m, names, players }: {
       {open && (
         <div className="mt-3">
           <p className="mb-2 text-sm text-slate-500">Bir çifte tıkla: lisans numarasını yaz, isim vize listesinden gelir; listede yoksa ismi elle yaz.</p>
+          {finished && (
+            <p className="mb-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">
+              Turnuva bitti: isimleri masterpoint için 7 gün boyunca buradan düzeltebilirsin; sonuç linki, arşiv ve çıktılar
+              da güncellenir.
+              {mc && " Köprü kapalıysa ismi Magic Contest'te de düzeltmeyi unutma."}
+            </p>
+          )}
           {all.map(({ side, n }) => (
-            <Row key={`${side}-${n}`} tid={tid} side={side} n={n} howell={howell} info={infoOf(side, n)}
+            <Row key={`${side}-${n}`} savePair={savePair} side={side} n={n} howell={howell} info={infoOf(side, n)}
               find={find}
               others={othersFor(side, n)}
               dup={dupPairs.has(label(side, n))}

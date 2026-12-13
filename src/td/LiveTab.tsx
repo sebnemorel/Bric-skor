@@ -299,7 +299,7 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
             </p>
           )}
 
-          {!finished && <PairNamesCard tid={td.id} secret={td.adminSecret} m={m} names={names} players={players} />}
+          {(!finished || canFix) && <PairNamesCard tid={td.id} secret={td.adminSecret} m={m} names={names} players={players} finished={finished} mc={Boolean(td.mc)} />}
 
           {hasBye(td) && !finished && <ByeCard td={td} names={names} currentRound={timer?.round ?? null} onBye={onBye} />}
 

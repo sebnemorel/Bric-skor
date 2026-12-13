@@ -20,7 +20,7 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
 - [ ] **Bricskor dosyası** (kulübün sonuç sitesi bricskor.com/antalyabisk): MC "Report contest → Text file" biçiminde
       "Bricskor için indir" düğmesi. Biçim çözüldü (Teknik notlar); **isimli gerçek bir örnek bekleniyor** (Mesut abi)
 - [ ] **Federasyona giden masterpoint dosyası** (MC "Master points and rating" / BridgeNeta'daki TBF "Summary" CSV'si) — biçim bekleniyor
-- [ ] Bitmiş turnuvada hakem çift isimlerini de düzeltebilsin (masterpoint için isimler önemli) — şu an sadece skorlar
+- [x] Bitmiş turnuvada hakem çift isimlerini de düzeltebiliyor (7 gün, hakem kodu/PIN; SQL 21) — gerçek turnuvada denenecek
 - [ ] Appendix Mitchell (MC: Skip Mitchell with a 1.5-/2-table appendix) ve 3/4 Howell — MC'den .bws ya da hareket dosyaları
       gerekiyor (Mesut abinin arkadaşı MC hareket dosyalarını gönderecek)
 
@@ -86,7 +86,7 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
 
 - Push'tan sonra Vercel'de yeni kurulum görünmezse: `git commit --allow-empty -m "Vercel'i tetikle"` + `git push`.
 - Supabase ücretsiz planda 1 hafta kullanılmayan proje uyutulur; panelden tek tıkla uyandırılır.
-- SQL dosyaları sırayla çalıştırılır (en son: 20_mc_sonuclari.sql); hepsi tekrar çalıştırılınca zararsız.
+- SQL dosyaları sırayla çalıştırılır (en son: 21_bitince_isim_duzeltme.sql); hepsi tekrar çalıştırılınca zararsız.
 - Ana şifre WhatsApp'ta paylaşıldı ve tahmini kolay → uygun bir zamanda Supabase'de SQL ile güçlüsüyle değiştir.
 - Turnuva günü MC sırası: önce MC'de Enter results + Bridgemate ☑ (BMPro.exe sorulursa İptal, BCS uyarısına Evet),
   sonra hakem panelinden köprüyü indir ve **en son indirilen** kopru.cmd'yi çalıştır. .bws'yi OneDrive dışında tutmak daha güvenli.

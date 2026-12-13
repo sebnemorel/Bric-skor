@@ -432,6 +432,13 @@ export async function upsertPair(tournamentId: string, key: string, p: PairInfo)
   if (error) fail('İsim gönderilemedi.', error)
 }
 
+/** Hakem: bitmiş turnuvada (7 gün) çift isimlerini düzeltir (21_bitince_isim_duzeltme.sql). */
+export async function tdWritePair(tournamentId: string, secret: string, key: string, p: PairInfo): Promise<void> {
+  const { data, error } = await db().rpc('td_write_pair', { p_id: tournamentId, p_secret: secret, p_row: pairToRow(tournamentId, key, p) })
+  if (error) fail('İsim kaydedilemedi (21_bitince_isim_duzeltme.sql çalıştırıldı mı?).', error)
+  if (data !== true) throw new Error('İsim kaydedilemedi: hakem kodu geçersiz ya da düzeltme süresi (7 gün) doldu.')
+}
+
 export type RemoteChange = { type: 'upsert'; row: ResultRow } | { type: 'delete'; board: number; ns: number }
 export type RemotePairChange = { key: string; info: PairInfo }
 
