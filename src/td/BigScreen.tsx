@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { isHowell, movementOf, pairNumbers } from '../tournament/movement'
 import { nameSide, pairLabel, pairNames, type PairNames, type Side } from '../tournament/pairs'
 import { combinedStandings, computeStandings, signedImps, type ScoringMode, type Standing } from '../tournament/standings'
-import { formatClock, isRunning, remainingSec, urgency } from '../timer/timer'
+import { formatClock, isRunning, remainingSec, urgency, type TimerState } from '../timer/timer'
 import { useTimer } from '../timer/useTimer'
 import { progressCount } from './progress'
 import type { TdTournament } from './tdStorage'
@@ -83,6 +83,46 @@ function Column({ col, rows, page, howell, names, mode }: {
   )
 }
 
+/** Saat paneli: hangi tur, kaç tur kaldı, büyük geri sayım (ara ise ara). */
+function ClockPanel({ timer, now, total, size }: { timer: TimerState | null; now: number; total: number; size: 'side' | 'full' }) {
+  const full = size === 'full'
+  if (!timer) return <div className={`${full ? 'text-[5vw]' : 'text-[3.5vh]'} text-center text-slate-400`}>Süre henüz başlatılmadı</div>
+  const sec = remainingSec(timer, now)
+  const u = urgency(sec)
+  const running = isRunning(timer)
+  const brk = timer.phase === 'break'
+  const left = total - timer.round
+  const clockColor = !running ? 'text-slate-400' : brk ? 'text-amber-600' : COLOR[u]
+  const big = full ? 'text-[5vw]' : 'text-[6vh]'
+  const small = full ? 'text-[3vw]' : 'text-[3.2vh]'
+  return (
+    <div className="flex flex-col items-center text-center">
+      {brk ? (
+        <>
+          <div className={`${big} font-black text-amber-600`}>☕ Ara</div>
+          <div className={`${small} font-semibold text-slate-500`}>Sonra {timer.round + 1}. tur</div>
+        </>
+      ) : (
+        <>
+          <div className={`${big} font-black text-slate-800`}>
+            Tur {timer.round}
+            {total > 1 && <span className="text-slate-400"> / {total}</span>}
+          </div>
+          {total > 1 && (
+            <div className={`${small} font-semibold text-slate-500`}>{left > 0 ? `${left} tur kaldı` : 'Son tur'}</div>
+          )}
+        </>
+      )}
+      <div className={`mt-[1vh] font-mono leading-none font-black tabular-nums ${clockColor} ${full ? 'text-[24vw]' : 'text-[min(15vh,7vw)]'}`}>
+        {formatClock(sec)}
+      </div>
+      <div className={`mt-[1vh] h-[1.3em] ${small} font-semibold`}>
+        {!running ? <span className="text-slate-400">⏸ Durduruldu</span> : !brk && u === 'over' ? <span className="text-red-600">Süre doldu</span> : null}
+      </div>
+    </div>
+  )
+}
+
 export default function BigScreen({ td, initialMode }: { td: TdTournament; initialMode: ScoringMode }) {
   const [bye, setByeState] = useState(td.bye)
   useBye(td.id, setByeState) // geç gelen çift eklenince sıralamada da görünsün
@@ -121,56 +161,33 @@ export default function BigScreen({ td, initialMode }: { td: TdTournament; initi
   const pages = Math.max(1, ...lists.map(c => Math.ceil(c.list.length / rows)))
   const page = useAutoPage(pages)
 
-  const sec = timer ? remainingSec(timer, now) : 0
-  const u = urgency(sec)
-  const running = timer ? isRunning(timer) : false
-  const roundText = timer ? `Tur ${timer.round}${m.rounds.length > 1 ? ` / ${m.rounds.length}` : ''}` : ''
-  const clockColor = running ? COLOR[u] : 'text-slate-400'
-
   return (
     <div className="fixed inset-0 flex flex-col bg-white p-[3vh] text-slate-900 select-none">
       {view === 'clock' ? (
         <div className="flex flex-1 flex-col items-center justify-center">
-          <div className="text-[3vw] font-semibold text-slate-500">{td.name}</div>
-          {timer ? (
-            <>
-              <div className="text-[5vw] font-bold text-slate-600">{roundText}</div>
-              <div className={`font-mono text-[24vw] leading-none font-black tabular-nums ${clockColor}`}>{formatClock(sec)}</div>
-              <div className="mt-4 h-[5vw] text-[3.5vw] font-semibold">
-                {!running ? <span className="text-slate-400">⏸ Durduruldu</span> : u === 'over' ? <span className="text-red-600">Süre doldu</span> : null}
-              </div>
-            </>
-          ) : (
-            <div className="text-[5vw] text-slate-400">Süre henüz başlatılmadı</div>
-          )}
+          <div className="mb-[2vh] text-[3vw] font-semibold text-slate-500">{td.name}</div>
+          <ClockPanel timer={timer} now={now} total={m.rounds.length} size="full" />
         </div>
       ) : (
         <>
-          <header className="flex items-center gap-[3vw] border-b border-slate-200 pb-[1.5vh]">
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[4vh] font-bold">{td.name}</div>
-              <div className="text-[2.3vh] text-slate-500">
-                {td.date} · {mode === 'imp' ? 'IMP' : 'Yüzde'} · {done}/{total} skor girildi
-                {!live && ' · bağlanıyor…'}
-              </div>
+          <header className="border-b border-slate-200 pb-[1.5vh]">
+            <div className="truncate text-[4vh] font-bold">{td.name}</div>
+            <div className="text-[2.3vh] text-slate-500">
+              {td.date} · {mode === 'imp' ? 'IMP' : 'Yüzde'} · {done}/{total} skor girildi
+              {!live && ' · bağlanıyor…'}
             </div>
-            {view === 'both' &&
-              (timer ? (
-                <div className="text-right">
-                  <div className="text-[2.6vh] font-semibold text-slate-500">
-                    {roundText}
-                    {!running && ' · durduruldu'}
-                  </div>
-                  <div className={`font-mono text-[10vh] leading-none font-black tabular-nums ${clockColor}`}>{formatClock(sec)}</div>
-                </div>
-              ) : (
-                <div className="text-[2.6vh] text-slate-400">Süre başlatılmadı</div>
-              ))}
           </header>
-          <div className="flex min-h-0 flex-1 gap-[4vw] pt-[2vh]">
-            {lists.map(c => (
-              <Column key={c.title} col={c} rows={rows} page={page} howell={howell} names={names} mode={mode} />
-            ))}
+          <div className="flex min-h-0 flex-1 gap-[3vw] pt-[2vh]">
+            <div className="flex min-w-0 flex-1 gap-[3vw]">
+              {lists.map(c => (
+                <Column key={c.title} col={c} rows={rows} page={page} howell={howell} names={names} mode={mode} />
+              ))}
+            </div>
+            {view === 'both' && (
+              <aside className="flex w-[28vw] shrink-0 items-center justify-center rounded-[2vh] bg-slate-50 px-[1vw]">
+                <ClockPanel timer={timer} now={now} total={m.rounds.length} size="side" />
+              </aside>
+            )}
           </div>
         </>
       )}

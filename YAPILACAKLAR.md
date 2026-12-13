@@ -64,6 +64,13 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [x] Kurulum QR sayfası (yazdırılabilir)
 - [x] Hakem paneli (bilgisayar): kurulum, master point numarasıyla kayıtlı oyuncular, masa QR'ları
 - [x] Canlı kontrol ekranı: masa × board tablosu, sıralama, düzeltme, tur süresi geri sayımı
+- [x] Otomatik tur geçişi (süre bitince sonraki tur kendiliğinden), planlı ara ("X. turdan sonra Y dk") ve "Şimdi ara ver"; büyük ekranda sağda büyük panel: tur / kaç tur kaldı / geri sayım (13 Aralık) — SQL 17
+- [x] Oyuncu, hakemin turuna göre plandaki masaya kilitlenir; tur değişince masa kendiliğinden değişir (13 Aralık)
+- [ ] (İSTEĞE BAĞLI) Sunucu tarafı masa kilidi: bir masaya sadece o masadaki çiftlerin telefonları skor yazabilsin
+- [ ] (SONRA) Skor düzeltme: şu an telefondan girilen skor anında kilitleniyor, sadece hakem düzeltiyor. Seçenekler: masadaki 4 oyuncu tur bitene kadar / sadece giren telefon / rakip onaylayana kadar (Bridgemate gibi) — 13 Aralık "sonraya bırakalım"
+- [x] Vize listesi: .xlsx yanında web'den inen HTML ".xls", .csv/.txt de yükleniyor; gerçek eski .xls için "Farklı Kaydet → .xlsx" mesajı (13 Aralık, Mesut abinin hatası)
+- [x] Telefondan kurulan turnuvayı bilgisayardaki hakem panelinde açma: "Açık turnuvayı bu cihazda aç" (kulüp hakem şifresi; PIN'i olan turnuvada PIN, yoksa üretilen "hakem kodu") — 13 Aralık, SQL 18
+- [ ] Federasyonun indirdiği CSV vize dosyasıyla gerçek deneme (başlık adlarını doğrula)
 - [ ] Sonuçları yazdır / PDF / Excel
 - [ ] Telefonun tur göstergesi hakemin başlattığı tura kendiliğinden geçsin
 - [x] Oyuncu ve çiftlerde birden fazla kategori (Erkek kategorisi eklendi)
@@ -113,8 +120,9 @@ _Ana plan tamamlandı 🎉 Sıradaki işler aşağıdaki "İyileştirmeler" ve "
 - [x] Arşiv sekmesi oyunculardan kalktı (sonuç linki ve hakem panelindeki 📚 Arşiv ile açılır)
 - [x] Masadaki "Düzelt" kalktı; isim yoksa "Lisans no gir" kalır, düzeltmeyi hakem yapar
 - [x] Tek QR: herkes okutur, lisans no/adıyla kendini seçer; telefon her tur masasını, yönünü, rakibini ve sonraki turu gösterir. Turnuvada adı olmayan giremez
-- [ ] Departaj (eşitlik bozma) — Mesut abiye sorulacak (TBF kuralı)
-- [ ] Oturma düzeni: masterpoint'e göre kim nereye (kenar/orta, TBF bilgileriyle) — Mesut abiye sorulacak
+- [ ] (SONRA) Departaj — 13 Aralık Mesut abi: "kalsın, sonra düşünelim"; şu an Excel ile yapıyorlar
+- [ ] (SONRA) Oturma düzeni — 13 Aralık Mesut abi: "şimdilik uygulamadan bağımsız Excel ile yaparız, sonra bakalım". Abinin "Antalya Departaj.xlsm" dosyası referans; federasyon excellerini maile atacak
+- [ ] (FİKİR) Bridgemate uygulaması gibi: oyuncu oynadığı boardları, elleri ve sonuçları oynadıkça görebilsin (Mesut abi video attı, 13 Aralık)
 - [ ] "Kategori otomatik tek" — oturma/departaj konusuyla birlikte konuşulacak
 - [ ] MC'de düzeltilen skor hakem paneline de gelsin (ters köprü: MC sonuçlarını nereye yazıyor, bulunmalı)
 - [ ] (İLERİDE) Uygulama şifreleme / lisans: her kulübe, satılan her kişiye özel şifre; kulübe özel hakem paneli, lisans süresi, yönetim ekranı — 12 Aralık'ta "daha ilerinin konusu" dendi

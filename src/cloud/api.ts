@@ -5,6 +5,7 @@ import type { ByeInfo, CustomMovementData, MovementKind } from '../tournament/mo
 import type { PairInfo, PairNames, PlayerCategory } from '../tournament/pairs'
 import { resultKey, type BoardResult, type Results } from '../tournament/results'
 import { fromRow, pairFromRow, pairToRow, toRow, type PairRow, type ResultRow } from './sync'
+import type { TimerCommand, TimerRow } from '../timer/timer'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -144,6 +145,25 @@ export async function listArchive(): Promise<ArchiveEntry[]> {
   return (data as ArchiveEntry[] | null) ?? []
 }
 
+/** Başka cihazda üretilen hakem kodu: karışmayan harf/rakamlarla 8 karakter (ör. K7P2-9QXM). */
+export function newHakemCode(): string {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const b = crypto.getRandomValues(new Uint8Array(8))
+  const s = [...b].map(x => A[x % A.length]).join('')
+  return `${s.slice(0, 4)}-${s.slice(4)}`
+}
+
+export type OpenResult =
+  | { status: 'ok'; secret: 'new' | 'pin'; tournament: CloudTournament & { createdAt: string } }
+  | { status: 'wrong' | 'locked' | 'unconfigured' | 'closed' | 'need_pin' | 'wrong_pin' | 'pin_locked' | 'bad_secret' }
+
+/** Hakem: başka cihazda kurulmuş açık turnuvayı kulüp hakem şifresiyle bu cihazda açar. */
+export async function tdOpenTournament(id: string, password: string, newSecret: string, pin: string | null): Promise<OpenResult> {
+  const { data, error } = await db().rpc('td_open_tournament', { p_id: id, p_password: password, p_new_secret: newSecret, p_pin: pin })
+  if (error) fail('Turnuva açılamadı.', error)
+  return data as OpenResult
+}
+
 // ---------------- Kayıtlı oyuncular ve hakem şifresi ----------------
 
 export interface Player {
@@ -200,7 +220,6 @@ export async function importPlayers(password: string, players: Player[]): Promis
 
 // ---------------- Tur süresi ----------------
 
-type TimerRow = { round: number; roundMinutes: number; endsAt: string | null; remainingSec: number | null }
 
 /** Turnuvanın süresini ve sunucu saatini getirir (süre yoksa timer null). */
 export async function getTimer(tournamentId: string): Promise<{ timer: TimerRow | null; now: string }> {
@@ -213,17 +232,23 @@ export async function getTimer(tournamentId: string): Promise<{ timer: TimerRow 
 export async function setTimer(
   tournamentId: string,
   secret: string,
-  c: { round: number; minutes: number; running: boolean; seconds: number },
+  c: TimerCommand,
 ): Promise<boolean> {
-  const { data, error } = await db().rpc('td_set_timer', {
+  const { data, error } = await db().rpc('td_set_timer_v2', {
     p_id: tournamentId,
     p_secret: secret,
     p_round: c.round,
     p_minutes: c.minutes,
     p_running: c.running,
     p_seconds: Math.round(c.seconds),
+    p_phase: c.phase,
+    p_breaks: c.breaks,
+    p_last_round: c.lastRound,
   })
-  if (error) fail('Süre ayarlanamadı.', error)
+  if (error) {
+    if (/td_set_timer_v2/.test(error.message ?? '')) fail('Sunucu güncel değil: 17_ara_ve_otomatik_tur.sql dosyasını Supabase\'de çalıştırın.', error)
+    fail('Süre ayarlanamadı.', error)
+  }
   return data === true
 }
 
@@ -236,8 +261,24 @@ export function subscribeTimer(tournamentId: string, onChange: (row: TimerRow) =
       { event: '*', schema: 'public', table: 'timers', filter: `tournament_id=eq.${tournamentId}` },
       payload => {
         if (payload.eventType === 'DELETE') return
-        const r = payload.new as { round: number; round_minutes: number; ends_at: string | null; remaining_sec: number | null }
-        onChange({ round: r.round, roundMinutes: r.round_minutes, endsAt: r.ends_at, remainingSec: r.remaining_sec })
+        const r = payload.new as {
+          round: number
+          round_minutes: number
+          ends_at: string | null
+          remaining_sec: number | null
+          phase?: string
+          breaks?: unknown
+          last_round?: number | null
+        }
+        onChange({
+          round: r.round,
+          roundMinutes: r.round_minutes,
+          endsAt: r.ends_at,
+          remainingSec: r.remaining_sec,
+          phase: r.phase,
+          breaks: r.breaks,
+          lastRound: r.last_round,
+        })
       },
     )
     .subscribe()

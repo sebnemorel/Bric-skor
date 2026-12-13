@@ -1,15 +1,20 @@
-// Hakem ekranı · tur süresi: ayarla, başlat, durdur, süre ekle, sonraki tur, büyük ekran düğmesi.
+// Hakem ekranı · tur süresi: ayarla, başlat, durdur, süre ekle, sonraki tur, ara, büyük ekran düğmesi.
+// Süre bitince sonraki tur (varsa önce planlı ara) kendiliğinden başlar.
 import { useState } from 'react'
 import { setTimer } from '../cloud/api'
 import {
   addMinutes,
   formatClock,
+  fromCommand,
   isRunning,
   pause,
   remainingSec,
   resume,
+  setBreaks,
+  startBreak,
   startRound,
   urgency,
+  type Break,
   type TimerCommand,
   type TimerState,
 } from '../timer/timer'
@@ -32,18 +37,29 @@ export default function TimerControl({ td, rounds, suggestedMinutes, disabled, t
   const [round, setRound] = useState<number | null>(null) // null: süredeki turu kullan
   const [minutes, setMinutes] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [localBreaks, setLocalBreaks] = useState<Break[]>([]) // süre başlamadan girilen aralar
+  const [breakMin, setBreakMin] = useState(15)
+  const [newAfter, setNewAfter] = useState(Math.max(1, Math.floor(rounds / 2)))
 
   const r = round ?? timer?.round ?? 1
   const min = minutes ?? timer?.roundMinutes ?? suggestedMinutes
   const sec = timer ? remainingSec(timer, now) : min * 60
   const running = timer ? isRunning(timer) : false
   const started = timer !== null
+  const inBreak = timer?.phase === 'break'
+  const breaks = timer ? timer.breaks : localBreaks
+  const changeBreaks = (b: Break[]) => {
+    const sorted = [...b].sort((x, y) => x.after - y.after)
+    if (timer) void send(setBreaks(timer, now, sorted))
+    else setLocalBreaks(sorted)
+  }
 
-  const send = async (c: TimerCommand) => {
+  const send = async (cmd: TimerCommand) => {
+    const c = { ...cmd, lastRound: rounds } // eski kayıtlarda son tur yoksa da otomatik geçiş çalışsın
     setError(null)
     const before = timer
     // hemen göster, sunucu onaylayınca canlı güncelleme de gelir
-    setLocal({ round: c.round, roundMinutes: c.minutes, endsAt: c.running ? Date.now() + c.seconds * 1000 : null, remainingSec: c.running ? null : c.seconds })
+    setLocal(fromCommand(c, Date.now()))
     setRound(null)
     try {
       if (!(await setTimer(td.id, td.adminSecret, c))) throw new Error('Süre ayarlanamadı: turnuva bitmiş ya da yetki yok.')
@@ -60,7 +76,7 @@ export default function TimerControl({ td, rounds, suggestedMinutes, disabled, t
       <div className="flex flex-wrap items-center gap-6">
         <div>
           <div className="text-sm text-slate-500">
-            {started ? `Tur ${timer!.round}${rounds > 1 ? ` / ${rounds}` : ''}` : 'Tur süresi'}
+            {!started ? 'Tur süresi' : inBreak ? `☕ Ara · ${timer!.round}. turdan sonra` : `Tur ${timer!.round}${rounds > 1 ? ` / ${rounds}` : ''}`}
             {started && !running && ' · durduruldu'}
           </div>
           <div className={`font-mono text-6xl font-black tabular-nums ${running ? CLOCK[urgency(sec)] : 'text-slate-400'}`}>
@@ -102,9 +118,9 @@ export default function TimerControl({ td, rounds, suggestedMinutes, disabled, t
             type="button"
             disabled={disabled || Boolean(blockStart)}
             className={`${btn} bg-emerald-700 text-white`}
-            onClick={() => void send(startRound(r, min))}
+            onClick={() => void send(startRound(r, min, breaks, rounds))}
           >
-            ▶ {started && r === timer!.round ? 'Turu baştan başlat' : `${r}. turu başlat`}
+            ▶ {started && !inBreak && r === timer!.round ? 'Turu baştan başlat' : `${r}. turu başlat`}
           </button>
         </div>
 
@@ -128,12 +144,30 @@ export default function TimerControl({ td, rounds, suggestedMinutes, disabled, t
             {timer!.round < rounds && (
               <button
                 type="button"
-                disabled={disabled}
+                disabled={disabled || Boolean(blockStart)}
                 className={`${btn} bg-emerald-50 text-emerald-800`}
-                onClick={() => void send(startRound(timer!.round + 1, min))}
+                onClick={() => void send(startRound(timer!.round + 1, min, breaks, rounds))}
               >
-                ⏭ {timer!.round + 1}. turu başlat
+                ⏭ {timer!.round + 1}. turu şimdi başlat
               </button>
+            )}
+            {!inBreak && timer!.round < rounds && (
+              <span className="flex items-center gap-1">
+                <button type="button" disabled={disabled} className={`${btn} bg-amber-100 text-amber-900`} onClick={() => void send(startBreak(timer!, Date.now(), breakMin))}>
+                  ☕ Şimdi ara ver
+                </button>
+                <input
+                  type="number"
+                  min={1}
+                  max={240}
+                  aria-label="Ara süresi (dk)"
+                  className="h-11 w-16 rounded-xl border border-slate-300 px-1 text-center"
+                  value={breakMin}
+                  disabled={disabled}
+                  onChange={e => setBreakMin(Math.max(1, Math.min(240, Number(e.target.value) || 1)))}
+                />
+                <span className="text-sm text-slate-500">dk</span>
+              </span>
             )}
           </div>
         )}
@@ -142,8 +176,66 @@ export default function TimerControl({ td, rounds, suggestedMinutes, disabled, t
           📺 Büyük ekran
         </button>
       </div>
+      {rounds > 1 && (
+        <div className="mt-4 border-t border-slate-100 pt-3">
+          <div className="text-sm font-semibold text-slate-700">Planlı aralar</div>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {breaks.length === 0 && <span className="text-sm text-slate-400">Ara yok</span>}
+            {breaks.map(b => (
+              <span key={b.after} className="flex items-center gap-1 rounded-full bg-amber-50 py-1 pr-1 pl-3 text-sm text-amber-900">
+                {b.after}. turdan sonra {b.minutes} dk
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-label={`${b.after}. turdan sonraki arayı sil`}
+                  className="h-7 w-7 rounded-full hover:bg-amber-100"
+                  onClick={() => changeBreaks(breaks.filter(x => x.after !== b.after))}
+                >
+                  ✕
+                </button>
+              </span>
+            ))}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            <select
+              aria-label="Hangi turdan sonra"
+              className="h-10 rounded-xl border border-slate-300 px-2"
+              value={newAfter}
+              disabled={disabled}
+              onChange={e => setNewAfter(Number(e.target.value))}
+            >
+              {Array.from({ length: rounds - 1 }, (_, i) => (
+                <option key={i + 1} value={i + 1}>
+                  {i + 1}. turdan sonra
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              min={1}
+              max={240}
+              aria-label="Planlı ara süresi (dk)"
+              className="h-10 w-16 rounded-xl border border-slate-300 px-1 text-center"
+              value={breakMin}
+              disabled={disabled}
+              onChange={e => setBreakMin(Math.max(1, Math.min(240, Number(e.target.value) || 1)))}
+            />
+            <span className="text-slate-500">dk</span>
+            <button
+              type="button"
+              disabled={disabled}
+              className="h-10 rounded-xl bg-amber-100 px-3 font-semibold text-amber-900 disabled:opacity-40"
+              onClick={() => changeBreaks([...breaks.filter(x => x.after !== newAfter), { after: newAfter, minutes: breakMin }])}
+            >
+              + Ara ekle
+            </button>
+          </div>
+        </div>
+      )}
       {error && <p className="mt-3 rounded-lg bg-red-50 p-2 text-sm text-red-700">{error}</p>}
-      <p className="mt-2 text-xs text-slate-500">Kalan süre masa telefonlarında da görünür.</p>
+      <p className="mt-2 text-xs text-slate-500">
+        Süre bitince sonraki tur kendiliğinden başlar (planlı ara varsa önce ara). Kalan süre masa telefonlarında ve büyük ekranda görünür.
+      </p>
     </section>
   )
 }

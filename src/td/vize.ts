@@ -26,16 +26,19 @@ const head = (c: Cell) => text(c).toLocaleLowerCase('tr').replace(/\s+/g, ' ')
  * "Yaş Kategori" (S = Senyör, G = Genç), "Cinsiyet" (E / K), "Ustalık Puan".
  */
 export function parseVize(rows: Cell[][]): LookupPlayer[] {
-  const h = rows.findIndex(r => r.some(c => head(c).startsWith('masterpoint')) && r.some(c => head(c) === 'ad'))
+  // federasyonun farklı dosyalarındaki başlık adları
+  const isNo = (c: string) => /^(masterpoint|master point|mp( no| numara)?|lisans( no| numara)?)\b/.test(c) || c === 'mp'
+  const isName = (c: string) => /^(ad|adı|isim|ad soyad|adı soyadı|ad-soyad|ad ve soyad|oyuncu)$/.test(c)
+  const h = rows.findIndex(r => r.some(c => isNo(head(c))) && r.some(c => isName(head(c))))
   if (h < 0) throw new Error('Başlık satırı bulunamadı ("Masterpoint", "Ad", "Soyad" sütunları olmalı).')
   const cols = rows[h].map(head)
   const col = (name: string) => {
     const exact = cols.indexOf(name)
     return exact >= 0 ? exact : cols.findIndex(c => c.startsWith(name))
   }
-  const iNo = col('masterpoint')
-  const iAd = col('ad')
-  const iSoyad = col('soyad')
+  const iNo = cols.findIndex(isNo)
+  const iAd = cols.findIndex(isName)
+  const iSoyad = cols.findIndex(c => c === 'soyad' || c === 'soyadı')
   const iYas = col('yaş kategori')
   const iCins = col('cinsiyet')
   const iPuan = col('ustalık puan')
@@ -119,11 +122,11 @@ export function buildLookup(players: Player[], vize: Map<string, LookupPlayer> |
 }
 
 export async function readVizeFile(file: File): Promise<LookupPlayer[]> {
-  const { default: readXlsxFile } = await import('read-excel-file/universal-single-thread')
-  const sheets = await readXlsxFile(file)
+  const { readSheets } = await import('./sheetFile')
+  const sheets = await readSheets(file)
   for (const s of sheets) {
     try {
-      return parseVize(s.data as Cell[][])
+      return parseVize(s as Cell[][])
     } catch {
       // başka sayfaya bak
     }

@@ -13,6 +13,7 @@ import { isHowell, movementOf, pairNumbers, type ByeInfo } from '../tournament/m
 import BigScreen from './BigScreen'
 import Prints from './Prints'
 import TournamentQR from './TournamentQR'
+import OpenExisting from './OpenExisting'
 import { loadTd, saveTd, type TdTournament } from './tdStorage'
 
 const KIND_LABEL = { stationary: 'Sabit masalar', howell: 'Howell', mitchell: 'Mitchell', custom: 'Magic Contest' } as const
@@ -120,6 +121,12 @@ function Ready({ t, players, onNew, onFinished, onBye }: {
           <div className="text-xs text-slate-500">Turnuva kodu</div>
           <div className="font-mono text-2xl font-bold tracking-widest">{t.code}</div>
         </div>
+        {t.hakemCode && (
+          <div className="rounded-xl bg-amber-50 px-4 py-2 text-center" title="Başka bir cihazda bu turnuvayı hakem olarak açmak için">
+            <div className="text-xs text-amber-800">Hakem kodu</div>
+            <div className="font-mono text-lg font-bold tracking-wider text-amber-950">{t.hakemCode}</div>
+          </div>
+        )}
         <nav className="flex gap-1 rounded-xl bg-slate-100 p-1">
           {(
             [
@@ -277,6 +284,13 @@ function TdPanelMain() {
               />
             ) : (
               <div className="space-y-4">
+                <OpenExisting
+                  password={password}
+                  onOpened={t => {
+                    saveTd(t)
+                    setTd(t)
+                  }}
+                />
                 <nav className="inline-flex gap-1 rounded-xl bg-white p-1 shadow-sm">
                   {(
                     [

@@ -14,6 +14,15 @@ export default function TimerBar({ tournamentId }: { tournamentId: string }) {
   const sec = remainingSec(timer, now)
   const u = urgency(sec)
   const running = isRunning(timer)
+  if (timer.phase === 'break')
+    return (
+      <div role="timer" aria-label="Ara kalan süre" className="mt-3 flex items-center justify-between rounded-xl bg-amber-100 px-4 py-2 text-amber-950">
+        <span className="text-sm font-medium">
+          ☕ Ara{!running && ' · durduruldu'} · sonra {timer.round + 1}. tur
+        </span>
+        <span className="font-mono text-2xl font-bold tabular-nums">{formatClock(sec)}</span>
+      </div>
+    )
   return (
     <div
       role="timer"

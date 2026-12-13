@@ -48,7 +48,7 @@ export default function VizeCard({ onChange }: { onChange?: () => void }) {
           {busy ? 'Okunuyor…' : info ? '📥 Yeni listeyi yükle' : '📥 Vize listesini yükle (Excel)'}
           <input
             type="file"
-            accept=".xlsx"
+            accept=".xlsx,.xlsm,.xls,.csv,.txt,.htm,.html"
             className="hidden"
             disabled={busy}
             onChange={e => {

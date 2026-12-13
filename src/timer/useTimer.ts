@@ -1,7 +1,8 @@
 // Bir turnuvanın tur süresini canlı izler; her saniye yeniden çizer.
+// Dönen süre "şu anki" durumdur: süre bitince sonraki tur / ara kendiliğinden hesaplanır.
 import { useEffect, useRef, useState } from 'react'
 import { cloudEnabled, getTimer, subscribeTimer } from '../cloud/api'
-import { fromServer, type TimerState } from './timer'
+import { current, fromServer, nextChange, type TimerState } from './timer'
 
 export function useTimer(tournamentId: string | undefined) {
   const [timer, setTimerState] = useState<TimerState | null>(null)
@@ -39,23 +40,33 @@ export function useTimer(tournamentId: string | undefined) {
     return () => window.clearInterval(id)
   }, [timer])
 
-  return { timer, now, setLocal: setTimerState }
+  return { timer: timer && current(timer, now), now, setLocal: setTimerState }
 }
 
-/** Hakemin başlattığı tur (süre yoksa null). Saniye saymaz; sadece tur değişince yeniden çizer. */
+/** Hakemin başlattığı / sıradaki tur (süre yoksa null). Saniye saymaz; sadece tur değişince yeniden çizer. */
 export function useTimerRound(tournamentId: string | undefined): number | null {
-  const [round, setRound] = useState<number | null>(null)
+  const [timer, setTimer] = useState<TimerState | null>(null)
+  const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!tournamentId || !cloudEnabled) return
     let cancelled = false
+    let offset = 0
     const load = () =>
       getTimer(tournamentId)
-        .then(r => !cancelled && setRound(r.timer ? fromServer(r.timer, 0).round : null))
+        .then(r => {
+          if (cancelled) return
+          offset = Date.parse(r.now) - Date.now()
+          setTimer(r.timer ? fromServer(r.timer, offset) : null)
+          setNow(Date.now())
+        })
         .catch(() => {
           // süre özelliği yoksa tur skorlardan tahmin edilir
         })
     void load()
-    const stop = subscribeTimer(tournamentId, row => setRound(fromServer(row, 0).round))
+    const stop = subscribeTimer(tournamentId, row => {
+      setTimer(fromServer(row, offset))
+      setNow(Date.now())
+    })
     const onVisible = () => document.visibilityState === 'visible' && void load()
     document.addEventListener('visibilitychange', onVisible)
     return () => {
@@ -64,5 +75,20 @@ export function useTimerRound(tournamentId: string | undefined): number | null {
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [tournamentId])
-  return round
+  // süre bitince (tur ya da ara değişince) yeniden çiz
+  useEffect(() => {
+    if (!timer) return
+    let id = 0
+    const arm = () => {
+      const at = nextChange(timer, Date.now())
+      if (at === null) return
+      id = window.setTimeout(() => {
+        setNow(Date.now())
+        arm()
+      }, Math.min(Math.max(at - Date.now() + 300, 200), 2 ** 31 - 1))
+    }
+    arm()
+    return () => window.clearTimeout(id)
+  }, [timer])
+  return timer ? current(timer, now).round : null
 }

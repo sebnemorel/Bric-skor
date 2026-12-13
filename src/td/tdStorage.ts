@@ -16,6 +16,8 @@ export interface TdTournament {
   mc?: { file: string; section: number; letter: string }
   createdAt: number
   finished?: boolean
+  /** başka cihazdan açılınca üretilen hakem kodu (üçüncü bir cihaz bu kodla açabilir) */
+  hakemCode?: string
 }
 
 const KEY = 'bric-skor:td'
