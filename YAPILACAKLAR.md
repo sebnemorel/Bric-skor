@@ -45,6 +45,15 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
 - [ ] El kaydı: dört el, puanlar, yapılabilecek kontratlar, optimum skor — **Mesut abiye sor: kulübün dağıtım dosyası (PBN) var mı?**
       Yapılabilecek kontratlar için double dummy hesaplayıcı gerekir
 - [ ] Analiz: eli kart kart tekrar oynama (uzun vade)
+- [x] **Hakemi çağır** (SQL 22): masadan "🙋 Hakemi çağır" → hakem panelinde kırmızı uyarı + ses/titreşim + sekme başlığı;
+      hakem isterse "Gidiyorum" (masada "Hakem geliyor"); masadakiler "Hakem geldi ✓" ile kapatır, 15 dk sonra kendiliğinden düşer
+- [ ] **İlk atak kartı** (lead card): skorla birlikte ♠A gibi; board sonuçlarında ve skor kartında kontratın yanında _(LeadCard)_ — kolay
+- [ ] **Kalan boardlar**: turun içinde "bu turda 2 board kaldı" _(RemainingBoards)_ — kolay
+- [ ] **Skor özeti** (score recap): tur bitince o turdaki skorların özeti, sonraki masaya geçmeden önce _(ScoreRecap)_ — kolay
+- [ ] **Board sırası kontrolü**: yanlış boarda skor girilmesin, "Board 7'yi mi oynadınız?" _(BoardOrderVerification)_ — orta
+- [ ] Masada oyuncu numarası girme → aşağıda "Masalardan lisans numarası girme" maddesi _(PlayerNumberEntry)_
+- [ ] Deklarasyon ve oyunun kaydı (bütün deklarasyon, oynanan her kart) _(RecordBidding / RecordPlay)_ — çok büyük, uzun vade
+- [ ] Oyuncu hesabı ve geçmiş → Uzun vadedeki "Oyuncu arama ve oyuncu sayfası" maddesi
 
 ## 🟡 Turnuva günü kolaylıkları
 
@@ -101,7 +110,7 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
 
 - Push'tan sonra Vercel'de yeni kurulum görünmezse: `git commit --allow-empty -m "Vercel'i tetikle"` + `git push`.
 - Supabase ücretsiz planda 1 hafta kullanılmayan proje uyutulur; panelden tek tıkla uyandırılır.
-- SQL dosyaları sırayla çalıştırılır (en son: 21_bitince_isim_duzeltme.sql); hepsi tekrar çalıştırılınca zararsız.
+- SQL dosyaları sırayla çalıştırılır (en son: 22_hakem_cagir.sql); hepsi tekrar çalıştırılınca zararsız.
 - Ana şifre WhatsApp'ta paylaşıldı ve tahmini kolay → uygun bir zamanda Supabase'de SQL ile güçlüsüyle değiştir.
 - Turnuva günü MC sırası: önce MC'de Enter results + Bridgemate ☑ (BMPro.exe sorulursa İptal, BCS uyarısına Evet),
   sonra hakem panelinden köprüyü indir ve **en son indirilen** kopru.cmd'yi çalıştır. .bws'yi OneDrive dışında tutmak daha güvenli.

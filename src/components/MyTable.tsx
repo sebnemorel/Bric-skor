@@ -14,6 +14,7 @@ import { formatResult, isArtificial, resultKey, tableProgress } from '../tournam
 import type { Tournament } from '../tournament/storage'
 import { ablative, dative } from '../tr'
 import { Card, RoundButton } from './ui'
+import TdCallButton from './TdCallButton'
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
 const range = (b: number[]) => (b.length === 1 ? `${b[0]}` : `${b[0]}–${b[b.length - 1]}`)
@@ -251,6 +252,8 @@ export function MyTableView({ tournament, m, table, openBoard, openStandings, on
           </section>
         </>
       )}
+
+      {!finished && !tournament.finished && <TdCallButton tid={tournament.cloud?.id} table={table} />}
 
       {!finished && (
         <button type="button" onClick={openStandings} className="h-11 w-full rounded-2xl bg-amber-400 text-sm font-semibold text-slate-900">

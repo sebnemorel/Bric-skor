@@ -11,6 +11,7 @@ import { formatResult, isArtificial, resultKey } from '../tournament/results'
 import type { Tournament } from '../tournament/storage'
 import { dative } from '../tr'
 import { Card, RoundButton } from './ui'
+import TdCallButton from './TdCallButton'
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
 const range = (b: number[]) => (b.length === 1 ? `${b[0]}` : `${b[0]}–${b[b.length - 1]}`)
@@ -194,6 +195,8 @@ export function PlayerView({ tournament, m, me, openBoard, openStandings, openMy
   const finished = auto === null
   /** Sadece şu anki tur ve oynanmış turlar girilebilir; ileri turlara skor girilmez. */
   const canEnter = round <= live
+  // hakem çağrısı: şu anki turdaki masamız
+  const liveSeat = pairSeat(m, live, me)
   // geçmiş turlarda eksik kalan skorlar (çiftin o turdaki masası)
   const missingRounds: { r: number; table: number }[] = []
   for (let r = 1; r < live; r++) {
@@ -330,6 +333,8 @@ export function PlayerView({ tournament, m, me, openBoard, openStandings, openMy
           )}
         </Card>
       )}
+
+      {!tournament.finished && liveSeat && liveSeat.opponent !== null && <TdCallButton tid={tournament.cloud?.id} table={liveSeat.table} />}
 
       <div className={`grid gap-2 ${openMyGame && !(finished && manual === null) ? 'grid-cols-2' : ''}`}>
         {openMyGame && (

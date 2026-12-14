@@ -16,6 +16,7 @@ import ScoringToggle from '../components/ScoringToggle'
 import { signedImps, type ScoringMode, type Standing } from '../tournament/standings'
 import { useTimer } from '../timer/useTimer'
 import TimerControl from './TimerControl'
+import TdCallsCard from './TdCallsCard'
 import { FIX_DAYS, hasBye, openBigScreen, type TdTournament } from './tdStorage'
 import ByeCard from './ByeCard'
 import { sameBye, useBye } from '../cloud/useBye'
@@ -191,7 +192,8 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
 
   if (editBoard !== null) {
     return (
-      <div className="mx-auto max-w-xl">
+      <div className="mx-auto max-w-xl space-y-4">
+        {!finished && <TdCallsCard td={td} />}
         <MasterEditor
           name={td.name}
           m={m}
@@ -221,6 +223,7 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
 
   return (
     <div className="space-y-6">
+      {!finished && <TdCallsCard td={td} />}
       <TimerControl
         onBigScreen={() => openBigScreen(mode)}
         td={td}

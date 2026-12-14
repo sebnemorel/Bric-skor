@@ -556,3 +556,43 @@ export async function clearMcBoards(tournamentId: string, secret: string): Promi
   if (error) fail("Magic Contest verisi silinemedi (20_mc_sonuclari.sql çalıştırıldı mı?).", error)
   return data === true
 }
+
+// ---------------- Hakemi çağır (22_hakem_cagir.sql) ----------------
+
+export interface TdCall {
+  table: number
+  status: 'called' | 'coming'
+  calledAt: string
+}
+type TdCallRow = { table_no: number; status: 'called' | 'coming'; called_at: string }
+const callFromRow = (r: TdCallRow): TdCall => ({ table: r.table_no, status: r.status, calledAt: r.called_at })
+
+/** Çağrılar (15 dakikadan eski olanlar sayılmaz). SQL 22 çalıştırılmadıysa boş. */
+export async function fetchTdCalls(tournamentId: string): Promise<TdCall[]> {
+  const { data, error } = await db().from('td_calls').select('table_no,status,called_at').eq('tournament_id', tournamentId)
+  if (error || !data) return []
+  return (data as TdCallRow[]).map(callFromRow)
+}
+
+export function subscribeTdCalls(tournamentId: string, onChange: () => void): () => void {
+  const channel: RealtimeChannel = db()
+    .channel(`calls:${tournamentId}:${Math.random().toString(36).slice(2, 8)}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'td_calls', filter: `tournament_id=eq.${tournamentId}` }, () => onChange())
+    .subscribe()
+  return () => {
+    void db().removeChannel(channel)
+  }
+}
+
+/** Masadan: hakemi çağır (on) ya da "hakem geldi" (off). */
+export async function callTd(tournamentId: string, table: number, on: boolean): Promise<void> {
+  const { data, error } = await db().rpc('call_td', { p_id: tournamentId, p_table: table, p_on: on })
+  if (error) fail('Hakem çağrılamadı (22_hakem_cagir.sql çalıştırıldı mı?).', error)
+  if (data !== true) throw new Error('Hakem çağrılamadı: turnuva bitmiş olabilir.')
+}
+
+/** Hakem: "Gidiyorum" ya da çağrıyı kapat. */
+export async function tdAnswerCall(tournamentId: string, secret: string, table: number, status: 'coming' | 'done'): Promise<void> {
+  const { error } = await db().rpc('td_answer_call', { p_id: tournamentId, p_secret: secret, p_table: table, p_status: status })
+  if (error) fail('Çağrı güncellenemedi.', error)
+}
