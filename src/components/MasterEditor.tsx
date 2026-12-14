@@ -121,7 +121,7 @@ export default function MasterEditor({ name, m, results, save, onResults, back, 
         </div>
         {kind === 'contract' ? (
           <>
-            <ContractForm value={entry} onChange={setEntry} />
+            <ContractForm value={entry} onChange={setEntry} withLead />
             <ScoreBoxes nsScore={entryScore(board, entry)} />
             {showAdj ? (
               <ExtrasForm value={adj} onChange={setAdj} mode={mode} split />

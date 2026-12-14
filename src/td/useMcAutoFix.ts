@@ -51,7 +51,8 @@ export function mcFixes(m: Movement, results: Results, pages: McBoardPage[]) {
     // hakem uygulamada MC sayfasından sonra düzeltti: şimdilik onunki kalsın
     if (from && from.enteredAt > pageTime(page)) continue
     const r = mcRowToResult(m, d.board, d.mc)
-    if (r) out.push({ page, r: { ...r, confirmed: true }, from })
+    // ilk atak MC sayfasında yok: masada girilmiş olanı koru
+    if (r) out.push({ page, r: { ...r, confirmed: true, ...(from?.lead ? { lead: from.lead } : {}) }, from })
   }
   return out
 }

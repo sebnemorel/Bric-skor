@@ -1,6 +1,7 @@
 // Kontrat, deklaran ve sonucu seçme formu. Hesaplayıcı ve turnuva skor girişi bunu kullanır.
 import type { Contract, Seat, Strain } from '../scoring/score'
-import type { ContractEntry } from '../tournament/results'
+import { useState } from 'react'
+import { LEAD_RANKS, LEAD_SUITS, LEADER, type ContractEntry } from '../tournament/results'
 import { Card, Chip, RoundButton } from './ui'
 
 const STRAINS: { value: Strain; label: string; color: string }[] = [
@@ -17,8 +18,12 @@ const SEATS: { value: Seat; label: string }[] = [
   { value: 'W', label: 'Batı' },
 ]
 
-export default function ContractForm({ value, onChange }: {
+export default function ContractForm({ value, onChange, withLead = false, leadRequired = false }: {
   value: ContractEntry
+  /** ilk atak kartı sorulsun (turnuvada; hesaplayıcıda yok) */
+  withLead?: boolean
+  /** ilk atak seçilmemişse kartta uyarı göster (oyuncu girişi: zorunlu) */
+  leadRequired?: boolean
   onChange: (v: ContractEntry) => void
 }) {
   const { passed, contract, declarer, result } = value
@@ -87,6 +92,8 @@ export default function ContractForm({ value, onChange }: {
             </div>
           </Card>
 
+          {withLead && <LeadPicker value={value.lead} declarer={declarer} required={leadRequired} onChange={lead => set({ lead })} />}
+
           <Card>
             <div className="mb-2 text-sm font-medium text-slate-500">Sonuç</div>
             <div className="flex items-center justify-between">
@@ -101,5 +108,54 @@ export default function ContractForm({ value, onChange }: {
         </>
       )}
     </div>
+  )
+}
+
+/** İlk atak: önce renk, renk seçilince kartlar açılır (yer kaplamasın diye). */
+function LeadPicker({ value, declarer, required, onChange }: {
+  value: string | undefined
+  declarer: Seat
+  required: boolean
+  onChange: (lead: string | undefined) => void
+}) {
+  const suit = value?.[0]
+  const rank = value?.slice(1)
+  const [open, setOpen] = useState<string | null>(null)
+  const shown = open ?? suit ?? null
+  const leader = SEATS.find(s => s.value === LEADER[declarer])!.label
+  return (
+    <Card className={`space-y-2 ${required && !value ? 'ring-2 ring-amber-400' : ''}`}>
+      <div className="flex items-baseline justify-between">
+        <div className="text-sm font-medium text-slate-500">İlk atak</div>
+        <div className="text-xs text-slate-500">{leader} atar</div>
+      </div>
+      <div className="grid grid-cols-4 gap-1.5">
+        {LEAD_SUITS.map(s => (
+          <Chip
+            key={s.value}
+            active={shown === s.value}
+            onClick={() => {
+              setOpen(s.value)
+              // renk değişince seçili kart o renge taşınır
+              if (rank) onChange(`${s.value}${rank}`)
+            }}
+            className="flex h-14 flex-col items-center justify-center leading-none"
+          >
+            <span className={`text-2xl ${s.red ? 'text-red-600' : ''}`}>{s.symbol}</span>
+            <span className="text-[11px] font-medium">{s.name}</span>
+          </Chip>
+        ))}
+      </div>
+      {shown && (
+        <div className="grid grid-cols-7 gap-1.5">
+          {LEAD_RANKS.map(r => (
+            <Chip key={r} active={value === `${shown}${r}`} onClick={() => onChange(`${shown}${r}`)}>
+              {r}
+            </Chip>
+          ))}
+        </div>
+      )}
+      {required && !value && <p className="text-xs font-medium text-amber-700">İlk atağı seçin: önce renk, sonra kart.</p>}
+    </Card>
   )
 }

@@ -134,7 +134,7 @@ function To-Record($r) {
   $rec = @{
     Table = [int]$r.table_no; Round = [int]$r.round; Board = [int]$r.board
     PairNS = [int]$r.ns; PairEW = [int]$r.ew
-    Declarer = 0; Seat = ''; Contract = 'PASS'; Result = ''
+    Declarer = 0; Seat = ''; Contract = 'PASS'; Result = ''; Lead = ''
   }
   # Hakem kararı (yapay skor): kontrat yok ve pas değil → Magic Contest'e gönderilmez, orada elle girilir
   if (-not $r.passed -and $null -eq $r.contract) { return $null }
@@ -149,6 +149,8 @@ function To-Record($r) {
   if ($seat -eq 'N' -or $seat -eq 'S') { $rec.Declarer = [int]$r.ns } else { $rec.Declarer = [int]$r.ew }
   $rec.Contract = '{0} {1}{2}' -f $c.level, $c.strain, $dbl
   $rec.Result = $res
+  # ilk atak: Bridgemate biçimi ("SA", "H10") — Magic Contest LeadCard'dan okur
+  if ($r.lead -and ([string]$r.lead -match '^[SHDC](A|K|Q|J|10|[2-9])$')) { $rec.Lead = [string]$r.lead }
   return $rec
 }
 
@@ -173,7 +175,7 @@ function Slot-Of($conn, [int]$id) {
 }
 
 $headers = @{ apikey = $AnonKey; Authorization = "Bearer $AnonKey" }
-$uri = $SupabaseUrl + '/rest/v1/results?select=board,ns,ew,round,table_no,passed,contract,declarer,tricks,device_id&tournament_id=eq.' + $TournamentId
+$uri = $SupabaseUrl + '/rest/v1/results?select=*&tournament_id=eq.' + $TournamentId
 
 # ---------------- Magic Contest → uygulama (board sayfaları) ----------------
 # Uygulamadan Magic Contest'e giden kısımdan tamamen ayrı çalışır: burada bir hata olsa da skor yazma sürer.
@@ -304,7 +306,7 @@ while ($true) {
       }
       $sig = '{0}|{1}|{2}|{3}|{4}|{5}|{6}' -f $rec.Table, $rec.Round, $rec.PairEW, $rec.Declarer, $rec.Seat, $rec.Contract, $rec.Result
       if (-not $state.ContainsKey($key)) {
-        [void](New-Cmd $conn $insertSql @([int]$Section, $rec.Table, $rec.Round, $rec.Board, $rec.PairNS, $rec.PairEW, $rec.Declarer, $rec.Seat, $rec.Contract, $rec.Result, '', '', (Now-Date), (Now-Time), $false, $false)).ExecuteNonQuery()
+        [void](New-Cmd $conn $insertSql @([int]$Section, $rec.Table, $rec.Round, $rec.Board, $rec.PairNS, $rec.PairEW, $rec.Declarer, $rec.Seat, $rec.Contract, $rec.Result, $rec.Lead, '', (Now-Date), (Now-Time), $false, $false)).ExecuteNonQuery()
         $id = [int](New-Cmd $conn 'SELECT @@IDENTITY' @()).ExecuteScalar()
         $state[$key] = @{ id = $id; sig = $sig }
         if ([string]$r.device_id -eq 'magic-contest') {
@@ -320,7 +322,7 @@ while ($true) {
           if ($old) { Clear-Slot $conn $old[0] $old[1] $old[2] }
         }
         Clear-Slot $conn $rec.Table $rec.Round $rec.Board
-        [void](New-Cmd $conn $insertSql @([int]$Section, $rec.Table, $rec.Round, $rec.Board, $rec.PairNS, $rec.PairEW, $rec.Declarer, $rec.Seat, $rec.Contract, $rec.Result, '', '', (Now-Date), (Now-Time), $false, $false)).ExecuteNonQuery()
+        [void](New-Cmd $conn $insertSql @([int]$Section, $rec.Table, $rec.Round, $rec.Board, $rec.PairNS, $rec.PairEW, $rec.Declarer, $rec.Seat, $rec.Contract, $rec.Result, $rec.Lead, '', (Now-Date), (Now-Time), $false, $false)).ExecuteNonQuery()
         $id = [int](New-Cmd $conn 'SELECT @@IDENTITY' @()).ExecuteScalar()
         $state[$key] = @{ id = $id; sig = $sig }
         if ([string]$r.device_id -eq 'magic-contest') {

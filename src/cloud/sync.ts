@@ -24,6 +24,8 @@ export interface ResultRow {
   confirmed?: boolean
   /** Hakem kararı. Sütun 15_hakem_karari.sql ile eklenir; karar yoksa hiç gönderilmez. */
   adj?: Adjustment | null
+  /** İlk atak. Sütun 23_ilk_atak.sql ile eklenir; yoksa hiç gönderilmez. */
+  lead?: string | null
 }
 
 /**
@@ -50,6 +52,7 @@ export function toRow(tournamentId: string, r: BoardResult, deviceId: string): R
     vul: r.vul ?? null,
     confirmed: r.confirmed ?? false,
     ...(r.adj ? { adj: r.adj } : {}),
+    ...(r.lead ? { lead: r.lead } : {}),
   }
 }
 
@@ -72,6 +75,7 @@ export function fromRow(row: ResultRow): BoardResult {
     r.contract = row.contract
     r.declarer = row.declarer
     r.tricks = row.tricks
+    if (row.lead) r.lead = row.lead
   }
   return r
 }

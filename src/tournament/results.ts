@@ -8,6 +8,8 @@ export interface ContractEntry {
   contract: Contract
   declarer: Seat
   result: number // gerekenden fark: +1, 0, -2 ...
+  /** İlk atak kartı, Bridgemate biçiminde: renk + kart, ör. "SA", "H10", "C2" */
+  lead?: string
 }
 
 export interface BoardResult {
@@ -28,6 +30,8 @@ export interface BoardResult {
   confirmed?: boolean
   /** Hakem kararı: yapay skor, bölünmüş skor, ceza. */
   adj?: Adjustment
+  /** İlk atak kartı ("SA", "H10" …) */
+  lead?: string
 }
 
 /** Yapay skor: ortalama artı (%60), ortalama (%50), ortalama eksi (%40). IMP'de +3 / 0 / −3. */
@@ -128,6 +132,7 @@ export function makeResult(
     tricks: entry.contract.level + 6 + entry.result,
     nsScore: entryScore(board, entry),
   }
+  if (entry.lead && isLead(entry.lead)) r.lead = entry.lead
   return r
 }
 
@@ -141,8 +146,26 @@ export function resultToEntry(r: BoardResult): ContractEntry {
     contract: r.contract,
     declarer: r.declarer,
     result: r.tricks - (r.contract.level + 6),
+    ...(r.lead ? { lead: r.lead } : {}),
   }
 }
+
+// ---------------- İlk atak ----------------
+export const LEAD_SUITS = [
+  { value: 'S', symbol: '♠', name: 'Pik', red: false },
+  { value: 'H', symbol: '♥', name: 'Kupa', red: true },
+  { value: 'D', symbol: '♦', name: 'Karo', red: true },
+  { value: 'C', symbol: '♣', name: 'Trefl', red: false },
+] as const
+export const LEAD_RANKS = ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2'] as const
+export const isLead = (s: string) => /^[SHDC](A|K|Q|J|10|[2-9])$/.test(s)
+/** "SA" → "♠A" */
+export function leadLabel(lead: string | undefined): string {
+  if (!lead || !isLead(lead)) return ''
+  return `${LEAD_SUITS.find(s => s.value === lead[0])!.symbol}${lead.slice(1)}`
+}
+/** İlk atağı deklaranın solundaki oyuncu yapar. */
+export const LEADER: Record<Seat, Seat> = { N: 'E', E: 'S', S: 'W', W: 'N' }
 
 /** Masada kaç board girildi? */
 export function tableProgress(a: TableAssignment, results: Results) {
@@ -169,3 +192,6 @@ export function formatResult(r: BoardResult): string {
   const res = diff === 0 ? '=' : diff > 0 ? `+${diff}` : `${diff}`
   return `${r.contract.level}${STRAIN_SYMBOL[r.contract.strain]}${r.contract.doubling} ${r.declarer} ${res}`
 }
+
+/** Sonuç ve ilk atak: "4♥X D = · ♠A" */
+export const formatWithLead = (r: BoardResult) => (r.lead && !r.passed && !isArtificial(r) ? `${formatResult(r)} · ${leadLabel(r.lead)}` : formatResult(r))

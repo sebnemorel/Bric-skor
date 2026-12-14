@@ -7,7 +7,7 @@ import { roundDone } from '../tournament/myTable'
 import { useTimerRound } from '../timer/useTimer'
 import { allPlayers, findPlayers, pairCurrentRound, pairSeat, parseSlot, slotOf, type MyPair, type PlayerMatch } from '../tournament/myPair'
 import { pairLabel, pairNames } from '../tournament/pairs'
-import { formatResult, isArtificial, resultKey } from '../tournament/results'
+import { formatWithLead, isArtificial, resultKey } from '../tournament/results'
 import type { Tournament } from '../tournament/storage'
 import { dative } from '../tr'
 import { Card, RoundButton } from './ui'
@@ -305,7 +305,7 @@ export function PlayerView({ tournament, m, me, openBoard, openStandings, openMy
                   <div className="text-lg font-bold">Board {b}</div>
                   {r ? (
                     <div className="text-right">
-                      <div className="font-medium">{formatResult(r)}</div>
+                      <div className="font-medium">{formatWithLead(r)}</div>
                       {!isArtificial(r) && <div className="text-sm text-slate-500">K-G {signed(r.nsScore)}</div>}
                     </div>
                   ) : canEnter ? (

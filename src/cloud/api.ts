@@ -357,12 +357,21 @@ export async function upsertResult(tournamentId: string, r: BoardResult): Promis
   const { error } = await db()
     .from('results')
     .upsert(toRow(tournamentId, r, deviceId()), { onConflict: 'tournament_id,board,ns' })
+  if (error && r.lead && /lead/i.test(error.message ?? '')) {
+    // sunucuda ilk atak sütunu yok (23_ilk_atak.sql çalıştırılmadı): skoru ilk ataksız kaydet, skor kaybolmasın
+    const { lead: _lead, ...rest } = r
+    void _lead
+    const retry = await db().from('results').upsert(toRow(tournamentId, rest, deviceId()), { onConflict: 'tournament_id,board,ns' })
+    if (retry.error) fail('Skor gönderilemedi.', retry.error)
+    return
+  }
   if (error) fail('Skor gönderilemedi.', error)
 }
 
-/** Hakem: turnuva açıkken herhangi bir skoru yazar (r = null → siler). */
 /** Magic Contest'ten gelen düzeltmelerin cihaz adı: köprü bunları "MC'de silin" diye uyarmaz. */
 export const MC_DEVICE = 'magic-contest'
+
+/** Hakem: turnuva açıkken herhangi bir skoru yazar (r = null → siler). */
 
 export async function adminWriteResult(
   tournamentId: string,

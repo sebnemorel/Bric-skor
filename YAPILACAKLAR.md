@@ -47,7 +47,8 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
 - [ ] Analiz: eli kart kart tekrar oynama (uzun vade)
 - [x] **Hakemi çağır** (SQL 22): masadan "🙋 Hakemi çağır" → hakem panelinde kırmızı uyarı + ses/titreşim + sekme başlığı;
       hakem isterse "Gidiyorum" (masada "Hakem geliyor"); masadakiler "Hakem geldi ✓" ile kapatır, 15 dk sonra kendiliğinden düşer
-- [ ] **İlk atak kartı** (lead card): skorla birlikte ♠A gibi; board sonuçlarında ve skor kartında kontratın yanında _(LeadCard)_ — kolay
+- [x] **İlk atak kartı** (SQL 23): oyuncu girişinde zorunlu (önce renk, sonra kart açılır; "Güney atar" yazar); hakem düzeltmesinde
+      isteğe bağlı; onay ekranında, board sonuçlarında, skor kartında "· ♠A"; köprü MC'ye LeadCard olarak yazar ("SA", "H10")
 - [ ] **Kalan boardlar**: turun içinde "bu turda 2 board kaldı" _(RemainingBoards)_ — kolay
 - [ ] **Skor özeti** (score recap): tur bitince o turdaki skorların özeti, sonraki masaya geçmeden önce _(ScoreRecap)_ — kolay
 - [ ] **Board sırası kontrolü**: yanlış boarda skor girilmesin, "Board 7'yi mi oynadınız?" _(BoardOrderVerification)_ — orta
@@ -110,7 +111,7 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
 
 - Push'tan sonra Vercel'de yeni kurulum görünmezse: `git commit --allow-empty -m "Vercel'i tetikle"` + `git push`.
 - Supabase ücretsiz planda 1 hafta kullanılmayan proje uyutulur; panelden tek tıkla uyandırılır.
-- SQL dosyaları sırayla çalıştırılır (en son: 22_hakem_cagir.sql); hepsi tekrar çalıştırılınca zararsız.
+- SQL dosyaları sırayla çalıştırılır (en son: 23_ilk_atak.sql); hepsi tekrar çalıştırılınca zararsız.
 - Ana şifre WhatsApp'ta paylaşıldı ve tahmini kolay → uygun bir zamanda Supabase'de SQL ile güçlüsüyle değiştir.
 - Turnuva günü MC sırası: önce MC'de Enter results + Bridgemate ☑ (BMPro.exe sorulursa İptal, BCS uyarısına Evet),
   sonra hakem panelinden köprüyü indir ve **en son indirilen** kopru.cmd'yi çalıştır. .bws'yi OneDrive dışında tutmak daha güvenli.

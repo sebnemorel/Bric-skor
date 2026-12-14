@@ -1,7 +1,7 @@
 // Skor özeti (rakip onayı için) ve bir boardun bütün masalardaki sonuçları.
 import { isVulnerable } from '../scoring/score'
 import type { Movement } from '../tournament/movement'
-import { boardSlots, formatAdjustment, formatResult, isArtificial, resultKey, type ContractEntry, type Results } from '../tournament/results'
+import { LEADER, leadLabel, boardSlots, formatAdjustment, formatWithLead, isArtificial, resultKey, type ContractEntry, type Results } from '../tournament/results'
 import { Card } from './ui'
 
 const STRAIN_SYMBOL = { C: '♣', D: '♦', H: '♥', S: '♠', NT: 'NT' } as const
@@ -53,6 +53,12 @@ export function ResultSummary({ board, entry, nsScore, nsLabel, ewLabel }: {
               <span className="rounded-full bg-emerald-600 px-3 py-0.5 text-base text-white">Yeşil</span>
             )}
           </Row>
+          {entry.lead && (
+            <Row label="İlk atak">
+              <span className={/^[HD]/.test(entry.lead) ? 'text-red-600' : ''}>{leadLabel(entry.lead)}</span>{' '}
+              <span className="text-sm font-normal text-slate-500">({SEAT[LEADER[entry.declarer]]})</span>
+            </Row>
+          )}
           <Row label="Sonuç">
             {entry.result === 0 ? '=' : signed(entry.result)}{' '}
             <span className="text-sm font-normal text-slate-500">({tricks} levée)</span>
@@ -111,7 +117,7 @@ export function BoardAllResults({ m, results, board, highlightNs, onPick }: {
               </span>
             </span>
             <span className="text-sm font-medium">
-              {r ? formatResult(r) : '—'}
+              {r ? formatWithLead(r) : '—'}
               {r?.adj && formatAdjustment(r) && <span className="block text-xs font-normal text-amber-700">⚖ {formatAdjustment(r)}</span>}
             </span>
             <span className="w-14 text-right font-semibold">{r && !isArtificial(r) ? signed(r.nsScore) : ''}</span>

@@ -15,7 +15,7 @@ import { availableKinds, createMovement, isHowell, sharedNumbers, MAX_PAIRS, MAX
 import {
   DEFAULT_ENTRY,
   entryScore,
-  formatResult,
+  formatWithLead,
   isArtificial,
   makeResult,
   resultKey,
@@ -726,7 +726,7 @@ function TableView({ tournament, m, round, table, back, openBoard }: {
               </div>
               {r ? (
                 <div className="text-right">
-                  <div className="font-medium">{r.confirmed && <span className="mr-1 text-xs">🔒</span>}{formatResult(r)}</div>
+                  <div className="font-medium">{r.confirmed && <span className="mr-1 text-xs">🔒</span>}{formatWithLead(r)}</div>
                   {!isArtificial(r) && <div className="text-sm text-slate-500">K-G {signed(r.nsScore)}</div>}
                 </div>
               ) : (
@@ -878,7 +878,7 @@ function BoardEntry({ tournament, m, round, table, board, isAdmin, back, save, r
       <BackButton onClick={back}>Masa {table}</BackButton>
       {header}
 
-      <ContractForm value={entry} onChange={setEntry} />
+      <ContractForm value={entry} onChange={setEntry} withLead leadRequired={!adminEdit} />
       <ScoreBoxes nsScore={entryScore(board, entry)} />
 
       {adminEdit ? (
@@ -907,10 +907,11 @@ function BoardEntry({ tournament, m, round, table, board, isAdmin, back, save, r
       ) : (
         <button
           type="button"
-          className="h-14 w-full rounded-2xl bg-emerald-700 text-lg font-semibold text-white"
+          disabled={!entry.passed && !entry.lead}
+          className="h-14 w-full rounded-2xl bg-emerald-700 text-lg font-semibold text-white disabled:bg-slate-300 disabled:text-slate-500"
           onClick={() => setStep('confirm')}
         >
-          Rakibe onaylat ›
+          {!entry.passed && !entry.lead ? 'Önce ilk atağı seçin' : 'Rakibe onaylat ›'}
         </button>
       )}
     </div>

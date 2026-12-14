@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Movement } from '../tournament/movement'
 import { CATEGORIES, pairCategories, pairNames, type Category } from '../tournament/pairs'
-import { formatResult, isArtificial } from '../tournament/results'
+import { formatWithLead, isArtificial } from '../tournament/results'
 import { rankSubset, signedImps, type ScoringMode } from '../tournament/standings'
 import { officialStandings } from '../tournament/standingsFor'
 import { useMcBoards } from '../cloud/useMcBoards'
@@ -190,7 +190,7 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
                   <tr key={r.ns} className="border-t border-slate-100">
                     <td className="py-2">{r.ns}</td>
                     <td className="py-2">{r.ew}</td>
-                    <td className="py-2">{formatResult(r)}</td>
+                    <td className="py-2">{formatWithLead(r)}</td>
                     <td className="py-2 text-right font-medium">{isArtificial(r) ? '' : r.nsScore > 0 ? `+${r.nsScore}` : r.nsScore}</td>
                     <td className="py-2 text-right text-slate-600">
                       {imp ? `${signedImps(r.nsIMP)} / ${signedImps(r.ewIMP)}` : `${r.nsMP}–${r.ewMP}`}

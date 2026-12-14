@@ -6,7 +6,7 @@ import { sharedNumbers, type Movement } from '../tournament/movement'
 import { myGame, type Role } from '../tournament/myGame'
 import { parseSlot, type MyPair } from '../tournament/myPair'
 import { nameSide, pairLabel, pairNames, type Side } from '../tournament/pairs'
-import { formatResult, isArtificial } from '../tournament/results'
+import { formatWithLead, isArtificial } from '../tournament/results'
 import type { Tournament } from '../tournament/storage'
 import { BoardDiagram } from './BoardHeader'
 import SourceBadge from './SourceBadge'
@@ -162,7 +162,7 @@ export default function MyGame({ tournament, m, me, back, openStandings }: {
                       <div className="leading-tight">{label(opp, b.opponent)}</div>
                       <div className="text-xs text-slate-500">{b.dir === 'NS' ? 'K-G oynadık' : 'D-B oynadık'}</div>
                     </td>
-                    <td className="py-2">{r ? formatResult(r) : 'oynanmadı'}</td>
+                    <td className="py-2">{r ? formatWithLead(r) : 'oynanmadı'}</td>
                     <td className="py-2 text-right font-medium">{mine === null ? '' : signed(mine)}</td>
                     <td className={`px-3 py-2 text-right font-bold ${tone(b.percent)}`}>{b.percent === null ? (r ? '…' : '') : b.percent.toFixed(0)}</td>
                   </tr>
@@ -190,7 +190,7 @@ export default function MyGame({ tournament, m, me, back, openStandings }: {
                                 <tr key={x.ns} className={`border-t border-slate-200 ${ours ? 'font-bold' : ''}`}>
                                   <td className="py-1.5">{x.ns}</td>
                                   <td className="py-1.5">{x.ew}</td>
-                                  <td className="py-1.5">{formatResult(x)}</td>
+                                  <td className="py-1.5">{formatWithLead(x)}</td>
                                   <td className="py-1.5 text-right">{isArtificial(x) ? '' : signed(x.nsScore)}</td>
                                   <td className="py-1.5 text-right text-slate-600">
                                     {x.top > 0 ? `${x.nsMP}–${x.ewMP}` : '–'}
