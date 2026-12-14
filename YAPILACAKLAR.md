@@ -26,10 +26,8 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
 
 ## ❓ Sorulacaklar / denenecekler
 
-- [ ] Magic Contest'te "Create current standing" bir kez yapılınca **açık kalıyor mu?** Denenecek: (1) skor değiştirip
-      board değiştirince Outbox'taki sayfalar kendiliğinden güncelleniyor mu, (2) Magic Contest kapatılıp açılınca hâlâ
-      güncelliyor mu, yoksa her açılışta tekrar mı gerekiyor. Mesut abiye: kalıcı açık tutan bir ayar biliyor mu?
-      (Şimdilik köprü penceresi ve hakem paneli hatırlatıyor.)
+- [x] Magic Contest'te "Create current standing" bir kez yapılınca **hep açık kalıyor** (14 Aralık, denendi;
+      sonraki turnuvalarda da). Köprü ve hakem paneli sadece MC puanları gelmezse hatırlatıyor.
 
 ## 🟡 Turnuva günü kolaylıkları
 

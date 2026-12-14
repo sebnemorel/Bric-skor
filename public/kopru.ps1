@@ -266,8 +266,8 @@ function Remind-Mc {
   if (-not $mcEnabled -or $script:mcMatched) { return }
   if (((Get-Date) - $script:mcRemindAt).TotalMinutes -lt 5) { return }
   $script:mcRemindAt = Get-Date
-  Say "HATIRLATMA: Magic Contest'te turnuva başında BİR KEZ şunu yapın: Result menu → Current standing → Create current standing → OK" 'Yellow'
-  Say "   (Pencerede 'Do not show this message again' kutusunu işaretleyin.) Sonra board değiştirdikçe Magic Contest puanları uygulamaya gelir." 'Yellow'
+  Say "HATIRLATMA: Magic Contest puanları gelmiyor. Magic Contest'te BİR KEZ şunu yapın: Result menu → Current standing → Create current standing → OK" 'Yellow'
+  Say "   (Pencerede 'Do not show this message again' kutusunu işaretleyin.) Sonra hep açık kalır: board değiştirdikçe Magic Contest puanları uygulamaya gelir." 'Yellow'
 }
 if ($mcEnabled) {
   $found = @($outboxDirs | Where-Object { Test-Path $_ })

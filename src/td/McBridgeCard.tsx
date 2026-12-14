@@ -56,7 +56,7 @@ export default function McBridgeCard({ t }: { t: TdTournament }) {
         <li>Açılan pencerede bu turnuvanın <b>.bws</b> dosyasını seç. "Bağlantı tamam" yazınca köprü çalışıyor demektir.</li>
         <li>Masalarda skor girildikçe pencerede "Masa 3 · Board 7: 4 S = yazıldı" gibi satırlar çıkar; Magic Contest skorları okur.</li>
         <li>
-          <b>Turnuva başında bir kez:</b> Magic Contest'te <b>Result menu → Current standing → Create current standing → OK</b>
+          <b>Bir kez (sonra hep açık kalır):</b> Magic Contest'te <b>Result menu → Current standing → Create current standing → OK</b>
           ("Do not show this message again" kutusunu işaretle). Sonra Magic Contest board değiştirdikçe sıralamayı kendisi
           günceller, köprü uygulamaya gönderir: canlı sıralama, oyuncu ekranları ve sonuç linki Magic Contest'in puanlarını gösterir.
         </li>
