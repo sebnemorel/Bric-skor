@@ -40,6 +40,8 @@ import { boardsSeenAtTable, boardsSeenBy } from '../tournament/myGame'
 import TimerBar from '../timer/TimerBar'
 import { BackButton, Card, RoundButton, ScoreBoxes } from './ui'
 import { RoundSummary } from './RoundSummary'
+import { useHands } from '../cloud/useHands'
+import HandDiagram from './HandDiagram'
 
 const MINUTES_PER_BOARD = 7.5
 
@@ -770,6 +772,7 @@ function BoardEntry({ tournament, m, round, table, board, isAdmin, back, save, r
   const [entry, setEntry] = useState<ContractEntry>(() => (existing ? resultToEntry(existing) : DEFAULT_ENTRY))
   const [step, setStep] = useState<Step>(locked ? 'done' : 'enter')
   const [justSaved, setJustSaved] = useState(false)
+  const hands = useHands(tournament.cloud?.id, Object.keys(tournament.results).length, tournament.cloud?.adminSecret)
   // skor girerken başka telefon bu boardu kaydederse: ilk girilen geçerli, bu ekran kilitlenir
   useEffect(() => {
     if (locked && !justSaved && (step === 'enter' || step === 'confirm')) {
@@ -874,6 +877,7 @@ function BoardEntry({ tournament, m, round, table, board, isAdmin, back, save, r
           <div className="text-2xl font-bold">Board {board} sonuçları</div>
         </Card>
         <BoardAllResults m={m} results={tournament.results} board={board} highlightNs={a.ns} />
+        {hands.get(board) && <HandDiagram board={board} deal={hands.get(board)!} />}
         {nextButton}
       </div>
     )

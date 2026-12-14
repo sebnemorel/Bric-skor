@@ -11,6 +11,8 @@ import { isHowell, sharedNumbers } from '../tournament/movement'
 import type { Tournament } from '../tournament/storage'
 import { BoardDiagram } from './BoardHeader'
 import { BackButton, Card } from './ui'
+import { useHands } from '../cloud/useHands'
+import HandDiagram from './HandDiagram'
 
 type Side = 'ns' | 'ew'
 
@@ -35,6 +37,7 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
   const howell = isHowell(m) // tek sıralama
   const shared = sharedNumbers(m) // numaralar tekil: isimler 'NS-n' altında
   const mc = useMcBoards(cloudId ?? tournament.cloud?.id)
+  const hands = useHands(cloudId ?? tournament.cloud?.id, Object.keys(tournament.results).length)
   const st = useMemo(() => officialStandings(m, tournament.results, mode, mc), [tournament.results, m, mode, mc])
 
   const pairSide = shared || side === 'ns' ? 'NS' : 'EW'
@@ -204,6 +207,11 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
             )}
             {selected[0].top === 0 && (
               <p className="mt-2 text-xs text-slate-500">Bu board henüz tek masada girildi, puanlanmadı.</p>
+            )}
+            {hands.get(board) && (
+              <div className="mt-3">
+                <HandDiagram board={board} deal={hands.get(board)!} />
+              </div>
             )}
           </div>
         )}

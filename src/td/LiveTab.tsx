@@ -17,6 +17,7 @@ import { signedImps, type ScoringMode, type Standing } from '../tournament/stand
 import { useTimer } from '../timer/useTimer'
 import TimerControl from './TimerControl'
 import TdCallsCard from './TdCallsCard'
+import HandsCard from './HandsCard'
 import { FIX_DAYS, hasBye, openBigScreen, type TdTournament } from './tdStorage'
 import ByeCard from './ByeCard'
 import { sameBye, useBye } from '../cloud/useBye'
@@ -312,6 +313,8 @@ export default function LiveTab({ td, players, onFinished, onBye }: {
               <b>Result menu → Current standing → Create current standing → OK</b>. Köprü açıksa puanlar birkaç saniyede gelir.
             </p>
           )}
+
+          <HandsCard td={td} m={m} resultsCount={Object.keys(results).length} />
 
           {mcPages.length > 0 && (
             <McResultsCard

@@ -42,7 +42,9 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
       skor kartı (board, rakip, kontrat, skor, %), boarda dokununca bütün masaların sonuçları. Oturuş: 1. oyuncu K/D, 2. G/B
 - [x] Kopya güvenliği: turnuva sürerken sıralamadaki board detaylarında sadece oynanan boardlar (hakem hepsini görür)
 - [ ] Tek dokunuşla sonuç seçimi: "= +590, +1 +690, −1 −100…" skorlu düğmeler (şu an − / + ile)
-- [ ] El kaydı: dört el, puanlar, yapılabilecek kontratlar, optimum skor — kulüpte Duplimate **.dlm** dosyası var, Mesut abi örnek atacak (14 Aralık)
+- [x] El kaydı (SQL 24): hakem paneli "🃏 Eller" → .dlm yükle; eller sunucuda kilitli, bir board bütün masalarca bitince
+      (ya da turnuva bitince) açılır; Benim turnuvam, sıralama ve "diğer masalar"da dört el + puanlar + dağıtan/zon
+- [ ] Yapılabilecek kontratlar tablosu ve optimum skor (double dummy hesaplayıcı gerekir) · PBN dosyası da okunsun
       Yapılabilecek kontratlar için double dummy hesaplayıcı gerekir
 - [ ] Analiz: eli kart kart tekrar oynama (uzun vade)
 - [x] **Hakemi çağır** (SQL 22): masadan "🙋 Hakemi çağır" → hakem panelinde kırmızı uyarı + ses/titreşim + sekme başlığı;
@@ -113,7 +115,7 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
 
 - Push'tan sonra Vercel'de yeni kurulum görünmezse: `git commit --allow-empty -m "Vercel'i tetikle"` + `git push`.
 - Supabase ücretsiz planda 1 hafta kullanılmayan proje uyutulur; panelden tek tıkla uyandırılır.
-- SQL dosyaları sırayla çalıştırılır (en son: 23_ilk_atak.sql); hepsi tekrar çalıştırılınca zararsız.
+- SQL dosyaları sırayla çalıştırılır (en son: 24_eller.sql); hepsi tekrar çalıştırılınca zararsız.
 - Ana şifre WhatsApp'ta paylaşıldı ve tahmini kolay → uygun bir zamanda Supabase'de SQL ile güçlüsüyle değiştir.
 - Turnuva günü MC sırası: önce MC'de Enter results + Bridgemate ☑ (BMPro.exe sorulursa İptal, BCS uyarısına Evet),
   sonra hakem panelinden köprüyü indir ve **en son indirilen** kopru.cmd'yi çalıştır. .bws'yi OneDrive dışında tutmak daha güvenli.

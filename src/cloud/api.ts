@@ -605,3 +605,31 @@ export async function tdAnswerCall(tournamentId: string, secret: string, table: 
   const { error } = await db().rpc('td_answer_call', { p_id: tournamentId, p_secret: secret, p_table: table, p_status: status })
   if (error) fail('Çağrı güncellenemedi.', error)
 }
+
+// ---------------- El kayıtları (24_eller.sql) ----------------
+
+/** Herkes: sadece açılmış eller (bütün masalar girdiyse ya da turnuva bittiyse). SQL 24 yoksa boş. */
+export async function fetchHands(tournamentId: string): Promise<Map<number, string>> {
+  const { data, error } = await db().rpc('get_hands', { p_id: tournamentId })
+  const out = new Map<number, string>()
+  if (error || !Array.isArray(data)) return out
+  for (const h of data as { board: number; deal: string }[]) out.set(h.board, h.deal)
+  return out
+}
+
+/** Hakem: bütün eller. */
+export async function tdFetchHands(tournamentId: string, secret: string): Promise<Map<number, string>> {
+  const { data, error } = await db().rpc('td_get_hands', { p_id: tournamentId, p_secret: secret })
+  const out = new Map<number, string>()
+  if (error || !Array.isArray(data)) return out
+  for (const h of data as { board: number; deal: string }[]) out.set(h.board, h.deal)
+  return out
+}
+
+/** Hakem: elleri yükler (öncekilerin yerine). expected: o boardu kaç masa oynayacak. */
+export async function tdPutHands(tournamentId: string, secret: string, hands: { board: number; deal: string; expected: number }[]): Promise<number> {
+  const { data, error } = await db().rpc('td_put_hands', { p_id: tournamentId, p_secret: secret, p_hands: hands })
+  if (error) fail('Eller yüklenemedi (24_eller.sql çalıştırıldı mı?).', error)
+  if (typeof data !== 'number' || data < 0) throw new Error('Eller yüklenemedi: hakem kodu geçersiz ya da süre doldu.')
+  return data
+}

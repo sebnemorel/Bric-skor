@@ -11,6 +11,8 @@ import type { Tournament } from '../tournament/storage'
 import { BoardDiagram } from './BoardHeader'
 import SourceBadge from './SourceBadge'
 import { BackButton, Card } from './ui'
+import { useHands } from '../cloud/useHands'
+import HandDiagram from './HandDiagram'
 
 const ROLE: Record<Role, string> = {
   declarer: 'Deklaran',
@@ -47,6 +49,7 @@ export default function MyGame({ tournament, m, me, back, openStandings }: {
   }, [code, me.number, me.side, shared])
   const idx = claim.code === code ? claim.idx : null
   const mc = useMcBoards(tournament.cloud?.id)
+  const hands = useHands(tournament.cloud?.id, Object.keys(tournament.results).length)
   const g = useMemo(() => myGame(m, tournament.results, me, idx, mc), [m, tournament.results, me, idx, mc])
   const [open, setOpen] = useState<number | null>(null)
 
@@ -201,6 +204,13 @@ export default function MyGame({ tournament, m, me, back, openStandings }: {
                           </tbody>
                         </table>
                         {b.top === 0 && <p className="mt-1 text-xs text-slate-500">Bu board henüz başka masada girilmedi.</p>}
+                        {hands.get(b.board) ? (
+                          <div className="mt-2">
+                            <HandDiagram board={b.board} deal={hands.get(b.board)!} />
+                          </div>
+                        ) : (
+                          <p className="mt-1 text-xs text-slate-500">El, bu boardu bütün masalar bitirince görünür.</p>
+                        )}
                       </td>
                     </tr>
                   )}
