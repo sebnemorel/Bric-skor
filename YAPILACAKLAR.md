@@ -50,7 +50,11 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
 - [x] Analiz: yapılabilecek kontratlar tablosu ve optimum skor (bridge-dds, Apache-2.0 — DDS'in webassembly hali; sadece Analiz açılınca
       yüklenir); board sayfasının Analiz sekmesinde ve hakem panelindeki Eller kartında · [ ] PBN dosyası da okunsun
       Yapılabilecek kontratlar için double dummy hesaplayıcı gerekir
-- [ ] Analiz: eli kart kart tekrar oynama (uzun vade)
+- [x] Bricskor.com'daki gibi (14 Aralık): ellerin üstünde o boardu bizim masada oynayanların isimleri; Sonuçlar tablosu her masa ayrı
+      (çiftler, kontrat, atak her zaman görünür, K-G skoru, %K-G ve %D-B, yapay skorlar "A+/A-"); board sayfasında Geri / İleri;
+      skor kağıdında tur ortalaması + kümülatif ortalama, Bye turları, "Tur'a göre / Board'a göre"; sıralamada arama kutusu ve renkli kategori rozetleri
+- [x] **"Oyna"**: board sayfasında 4. sekme; bizim masadaki kontratla (değiştirilebilir) eli kart kart oynama, renge uyma zorunlu,
+      levée sayımı, Geri al / Baştan; her yasal kartın altında double dummy ile deklaranın toplam levéesi (yeşil en iyisi; DD açık/kapalı)
 - [x] **Hakemi çağır** (SQL 22): masadan "🙋 Hakemi çağır" → hakem panelinde kırmızı uyarı + ses/titreşim + sekme başlığı;
       hakem isterse "Gidiyorum" (masada "Hakem geliyor"); masadakiler "Hakem geldi ✓" ile kapatır, 15 dk sonra kendiliğinden düşer
 - [x] **İlk atak kartı** (SQL 23): oyuncu girişinde zorunlu (önce renk, sonra kart açılır; "Güney atar" yazar); hakem düzeltmesinde

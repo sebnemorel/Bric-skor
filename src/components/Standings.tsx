@@ -16,6 +16,20 @@ import HandDiagram from './HandDiagram'
 
 type Side = 'ns' | 'ew'
 
+/** kategori rozetlerinin renkleri */
+const CAT_COLOR: Record<Category, string> = {
+  Açık: 'bg-slate-200 text-slate-800',
+  Karışık: 'bg-violet-100 text-violet-800',
+  Kadın: 'bg-pink-100 text-pink-800',
+  Senyör: 'bg-amber-100 text-amber-900',
+  Genç: 'bg-sky-100 text-sky-800',
+}
+/** Türkçe büyük/küçük harf ve aksan farkı gözetmeden arama için */
+const fold = (t: string) =>
+  t
+    .toLocaleLowerCase('tr')
+    .replace(/[çğıöşü]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[c] ?? c)
+
 export default function Standings({ tournament, m, back, backLabel = 'Turlar', banner, cloudId, visibleBoards }: {
   tournament: Tournament
   /** buluttaki turnuva kimliği (arşivden açılınca); yoksa tournament.cloud.id */
@@ -30,6 +44,7 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
   const [side, setSide] = useState<Side>('ns')
   const [board, setBoard] = useState<number | null>(null)
   const [category, setCategory] = useState<Category | null>(null)
+  const [query, setQuery] = useState('')
   // varsayılan: IMP; Magic Contest turnuvası yüzdeyle puanlanıyorsa yüzde
   const [mode, setMode] = useState<ScoringMode>(tournament.movementData?.scoring === 'imp' ? 'imp' : 'mp')
   const imp = mode === 'imp'
@@ -46,13 +61,18 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
   // bu tarafta kullanılan kategoriler (filtre butonları için)
   const usedCategories = CATEGORIES.filter(c => all.some(s => pairCategories(names, pairSide, s.pair).includes(c)))
   const activeCategory = category && usedCategories.includes(category) ? category : null
-  const list = activeCategory ? rankSubset(all, p => pairCategories(names, pairSide, p).includes(activeCategory), mode) : all
+  const ranked = activeCategory ? rankSubset(all, p => pairCategories(names, pairSide, p).includes(activeCategory), mode) : all
+  // arama: isim ya da çift numarası (sıra numaraları değişmez)
+  const q = fold(query.trim())
+  const list = q
+    ? ranked.filter(s => fold(`${pairNames(names, pairSide, s.pair)} ${s.pair}`).includes(q) || String(s.pair) === q)
+    : ranked
   const prefix = shared ? 'Çift' : side === 'ns' ? 'K-G' : 'D-B'
   const allBoards = [...st.boards.keys()]
   const playedBoards = visibleBoards ? allBoards.filter(b => visibleBoards.has(b)) : allBoards
   const hiddenCount = allBoards.length - playedBoards.length
   const selected = board !== null ? st.boards.get(board) : undefined
-  const anyScored = list.some(s => s.top > 0)
+  const anyScored = ranked.some(s => s.top > 0)
 
   return (
     <div className="space-y-4">
@@ -94,13 +114,23 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
               type="button"
               onClick={() => setCategory(c)}
               className={`rounded-full border px-3 py-1.5 text-sm font-medium ${
-                activeCategory === c ? 'border-slate-800 bg-slate-800 text-white' : 'border-slate-300 bg-white'
+                activeCategory === c ? 'border-slate-800 bg-slate-800 text-white' : c ? `border-transparent ${CAT_COLOR[c]}` : 'border-slate-300 bg-white'
               }`}
             >
               {c ?? 'Tümü'}
             </button>
           ))}
         </div>
+      )}
+
+      {all.length > 2 && (
+        <input
+          type="search"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder="İsim ya da çift no ara…"
+          className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3"
+        />
       )}
 
       {!anyScored ? (
@@ -119,15 +149,27 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
               </tr>
             </thead>
             <tbody>
-              {list.map((s, i) => (
-                <tr key={s.pair} className={`border-t border-slate-100 ${i === 0 ? 'bg-amber-50' : ''}`}>
+              {list.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="px-3 py-4 text-center text-sm text-slate-500">
+                    “{query}” bulunamadı.
+                  </td>
+                </tr>
+              )}
+              {list.map(s => (
+                <tr key={s.pair} className={`border-t border-slate-100 ${(s.place === '1' || s.place === '1=') && s.top > 0 ? 'bg-amber-50' : ''}`}>
                   <td className="px-3 py-3 font-bold">{s.top > 0 ? s.place : '–'}</td>
                   <td className="px-3 py-3">
                     <div className="font-medium leading-tight">{pairNames(names, pairSide, s.pair) || `${prefix} ${s.pair}`}</div>
-                    <div className="text-xs text-slate-500">
-                      {prefix} {s.pair}
-                      {pairCategories(names, pairSide, s.pair).length > 0 && ` · ${pairCategories(names, pairSide, s.pair).join(', ')}`}
-                      {` · ${s.boards} board`}
+                    <div className="flex flex-wrap items-center gap-1 text-xs text-slate-500">
+                      <span>
+                        {prefix} {s.pair} · {s.boards} board
+                      </span>
+                      {pairCategories(names, pairSide, s.pair).map(c => (
+                        <span key={c} className={`rounded-full px-1.5 py-px text-[11px] font-semibold ${CAT_COLOR[c]}`}>
+                          {c}
+                        </span>
+                      ))}
                     </div>
                   </td>
                   <td className="px-3 py-3 text-right text-sm">

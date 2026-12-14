@@ -11,12 +11,13 @@ const SUIT: { s: Suit; sym: string; red: boolean }[] = [
 const DEALER: Seat[] = ['N', 'E', 'S', 'W']
 const TR: Record<Seat, string> = { N: 'Kuzey', E: 'Doğu', S: 'Güney', W: 'Batı' }
 
-function HandBox({ hand, seat }: { hand: Hand; seat: Seat }) {
+function HandBox({ hand, seat, name }: { hand: Hand; seat: Seat; name?: string }) {
   return (
     <div className="text-[15px] leading-snug">
       <div className="mb-0.5 text-xs font-semibold text-slate-500">
         {TR[seat]} · {hcp(hand)}
       </div>
+      {name && <div className="mb-0.5 max-w-[7.5rem] truncate text-xs font-bold text-slate-800">{name}</div>}
       {SUIT.map(x => (
         <div key={x.s} className="whitespace-nowrap">
           <span className={x.red ? 'text-red-600' : ''}>{x.sym}</span> <span className="font-medium">{showCards(hand[x.s])}</span>
@@ -26,7 +27,8 @@ function HandBox({ hand, seat }: { hand: Hand; seat: Seat }) {
   )
 }
 
-export default function HandDiagram({ board, deal }: { board: number; deal: string }) {
+/** names: o boardu bizim masada hangi oyuncu hangi elle oynadı (isteğe bağlı) */
+export default function HandDiagram({ board, deal, names }: { board: number; deal: string; names?: Partial<Record<Seat, string>> }) {
   const d = parsePbnDeal(deal)
   if (!d) return null
   const dealer = DEALER[(board - 1) % 4]
@@ -42,11 +44,11 @@ export default function HandDiagram({ board, deal }: { board: number; deal: stri
           {vul}
         </div>
         <div className="justify-self-center">
-          <HandBox hand={d.N} seat="N" />
+          <HandBox hand={d.N} seat="N" name={names?.N} />
         </div>
         <div />
         <div>
-          <HandBox hand={d.W} seat="W" />
+          <HandBox hand={d.W} seat="W" name={names?.W} />
         </div>
         <div className="flex justify-center">
           <div className="grid h-16 w-16 grid-cols-3 grid-rows-3 place-items-center rounded-lg bg-emerald-700 text-[11px] font-bold text-white">
@@ -57,11 +59,11 @@ export default function HandDiagram({ board, deal }: { board: number; deal: stri
           </div>
         </div>
         <div className="justify-self-end">
-          <HandBox hand={d.E} seat="E" />
+          <HandBox hand={d.E} seat="E" name={names?.E} />
         </div>
         <div />
         <div className="justify-self-center">
-          <HandBox hand={d.S} seat="S" />
+          <HandBox hand={d.S} seat="S" name={names?.S} />
         </div>
         <div />
       </div>
