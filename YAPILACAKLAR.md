@@ -151,6 +151,9 @@ otomatik tur/ara, bitince 7 gün düzeltme, ücretsiz.
 
 ## Tamamlananlar
 
+- [x] Güncelleme (14 Aralık): açılışta version.json kontrolü → "Yeni güncelleme var / Güncelle" penceresi; "Daha sonra" denirse
+      üstte kapanmayan uyarı şeridi; sürüm yazısının yanında "Güncellemeleri denetle"; döngüye girmez ("tamamlanamadı" şeridi)
+
 **Temel**
 - [x] Puan hesaplama motoru + skor hesaplayıcı; matchpoint ve sıralama; IMP (Butler/datum); varsayılan MP, düğme "MP | IMP"
 - [x] MP hesabı MC ile birebir: düz Mitchell (deneme3, 48 sonuç) ve yön değiştiren Mitchell (deneme4) — mcCompare testleri

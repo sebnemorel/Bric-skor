@@ -15,6 +15,7 @@ import Prints from './Prints'
 import TournamentQR from './TournamentQR'
 import OpenExisting from './OpenExisting'
 import { loadTd, saveTd, type TdTournament } from './tdStorage'
+import { CheckUpdateButton } from '../install/UpdateGate'
 
 const KIND_LABEL = { stationary: 'Sabit masalar', howell: 'Howell', mitchell: 'Mitchell', custom: 'Magic Contest' } as const
 
@@ -317,7 +318,9 @@ function TdPanelMain() {
             )}
           </>
         )}
-        <p className="mt-8 text-center text-xs text-slate-400 print:hidden">Sürüm: {__BUILD_TIME__}</p>
+        <p className="mt-8 text-center text-xs text-slate-400 print:hidden">
+          Sürüm: {__BUILD_TIME__} · <CheckUpdateButton />
+        </p>
       </div>
     </main>
   )

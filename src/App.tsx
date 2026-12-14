@@ -9,7 +9,7 @@ import Tournament from './components/Tournament'
 import InstallBanner from './install/InstallBanner'
 import InstallQR from './install/InstallQR'
 import TdPanel from './td/TdPanel'
-import UpdatePrompt from './install/UpdatePrompt'
+import UpdateGate, { CheckUpdateButton } from './install/UpdateGate'
 
 type Tab = 'tournament' | 'archive' | 'calculator'
 
@@ -28,8 +28,8 @@ const isTdPanel = window.location.pathname.replace(/\/+$/, '') === '/hakem'
 export default function App() {
   return (
     <>
+      <UpdateGate />
       {isTdPanel ? <TdPanel /> : <PhoneApp />}
-      <UpdatePrompt />
     </>
   )
 }
@@ -83,7 +83,9 @@ function PhoneApp() {
             🖥 Hakem paneli
           </a>
         )}
-        <p>Sürüm: {__BUILD_TIME__}</p>
+        <p>
+          Sürüm: {__BUILD_TIME__} · <CheckUpdateButton />
+        </p>
         <button
           type="button"
           onClick={() => {

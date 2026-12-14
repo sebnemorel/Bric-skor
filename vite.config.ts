@@ -13,11 +13,22 @@ const BUILD_TIME = new Date().toLocaleString('tr-TR', {
   minute: '2-digit',
 })
 
+// Sürüm kimliği: açılışta sunucudaki version.json ile karşılaştırılır (UpdateGate.tsx)
+const BUILD_ID = String(Date.now())
+
 export default defineConfig({
   define: {
     __BUILD_TIME__: JSON.stringify(BUILD_TIME),
+    __BUILD_ID__: JSON.stringify(BUILD_ID),
   },
   plugins: [
+    {
+      name: 'version-json',
+      // telefon önbelleğe almasın diye service worker'a eklenmez (globPatterns'te json yok)
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ id: BUILD_ID, time: BUILD_TIME }) })
+      },
+    },
     react(),
     tailwindcss(),
     // PWA: telefona "uygulama" olarak kurulabilmesi ve internetsiz çalışması için
