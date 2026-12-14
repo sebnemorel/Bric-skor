@@ -446,6 +446,9 @@ function CodeBox({ tournament, status, pendingCount }: { tournament: T; status: 
 
 // ---------------- Hakem şifresiyle yönetici olma ----------------
 
+// Telefondaki "Hakem misin? Şifreyle yönetici ol" düğmesi şimdilik gizli; ileride ☰ menüsüne (ayarlar) taşınacak.
+const SHOW_ADMIN_CLAIM = false
+
 function AdminClaim({ code, onClaim }: { code: string; onClaim: (pin: string) => void }) {
   const [open, setOpen] = useState(false)
   const [pin, setPin] = useState('')
@@ -663,7 +666,7 @@ function RoundView({ tournament, m, round, setRound, openTable, openStandings, o
           Turnuvayı herkes için sil
         </button>
       )}
-      {isCloud && !isAdmin && <AdminClaim code={tournament.cloud!.code} onClaim={onClaimAdmin} />}
+      {SHOW_ADMIN_CLAIM && isCloud && !isAdmin && <AdminClaim code={tournament.cloud!.code} onClaim={onClaimAdmin} />}
       {isCloud && (
         <button
           type="button"
@@ -1196,7 +1199,7 @@ export default function Tournament() {
         onPick={setMyPair}
         noNames={!hasAnyNames(tournament.names)}
         onLeave={() => replace(null)}
-        adminClaim={tableLocked && tournament.cloud ? <AdminClaim code={tournament.cloud.code} onClaim={claimAdmin} /> : undefined}
+        adminClaim={SHOW_ADMIN_CLAIM && tableLocked && tournament.cloud ? <AdminClaim code={tournament.cloud.code} onClaim={claimAdmin} /> : undefined}
       />
     )
   }
@@ -1273,7 +1276,7 @@ export default function Tournament() {
         openStandings={() => setView({ kind: 'standings' })}
         openMyGame={() => setView({ kind: 'mygame' })}
         onLeave={() => replace(null)}
-        adminClaim={tableLocked && tournament.cloud ? <AdminClaim code={tournament.cloud.code} onClaim={claimAdmin} /> : undefined}
+        adminClaim={SHOW_ADMIN_CLAIM && tableLocked && tournament.cloud ? <AdminClaim code={tournament.cloud.code} onClaim={claimAdmin} /> : undefined}
         codeBox={
           tournament.cloud && (
             <Card className="pt-1">
@@ -1302,7 +1305,7 @@ export default function Tournament() {
         onEditPair={(side, number) => setView({ kind: 'editPair', side, number, from: 'round' })}
         onLeave={() => replace(null)}
         locked={tableLocked}
-        adminClaim={tournament.cloud && <AdminClaim code={tournament.cloud.code} onClaim={claimAdmin} />}
+        adminClaim={SHOW_ADMIN_CLAIM && tournament.cloud && <AdminClaim code={tournament.cloud.code} onClaim={claimAdmin} />}
         codeBox={
           tournament.cloud && (
             <Card className="pt-1">

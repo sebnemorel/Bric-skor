@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import type { TableAssignment } from './movement'
 import { fromRow, toRow } from '../cloud/sync'
 import { formatWithLead, isLead, LEADER, leadLabel, makeResult, resultToEntry } from './results'
 
-const a = { table: 1, ns: 1, ew: 4, boards: [11] }
+const a = { table: 1, ns: 1, ew: 4, boards: [11], boardSet: 1 } as unknown as TableAssignment
 
 describe('İlk atak', () => {
   it('Bridgemate biçimi', () => {

@@ -58,6 +58,8 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
 
 ## 🟡 Turnuva günü kolaylıkları
 
+- [ ] **☰ Menü (telefon):** sağ üstte üç çizgiyle açılan yan sekme: "Hakem misin? Şifreyle yönetici ol" (14 Aralık'ta telefondan
+      kaldırıldı, Tournament.tsx SHOW_ADMIN_CLAIM) ve ayarlar buraya taşınacak
 - [ ] Skor denetimi: turnuvayı bitirmeden / rapordan önce eksik, fazla, yanlış çiftle girilmiş boardları kırmızı/turuncu listele _(BridgeNeta)_
 - [ ] Hakem panelinde tahmini bitiş saati (tur süresi + aralar + kalan turlar) _(BridgeNeta)_
 - [ ] Büyük ekranda "sonraki turda hangi masaya geçeceksiniz" listesi _(BridgeNeta)_
