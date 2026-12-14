@@ -76,8 +76,10 @@ export default function PlayBoard({ deal, declarer: decl0, strain: strain0, name
         {SUITS.map(s => {
           const cards = st.hands[seat].filter(c => c[0] === s).sort((a, b) => rankValue(b) - rankValue(a))
           return (
-            <div key={s} className="flex min-h-6 flex-wrap items-start gap-x-[3px]">
+            <div key={s} className="flex min-h-6 items-start gap-x-[3px]">
               <span className={`w-3.5 shrink-0 pt-0.5 ${red(s) ? 'text-red-600' : ''}`}>{SYM[s]}</span>
+              {/* kartlar kendi kutusunda: alt satıra geçen kartlar ilk kartın hizasından başlar */}
+              <div className="flex min-w-0 flex-wrap gap-x-[3px] gap-y-0.5">
               {cards.length === 0 && <span className="pt-0.5 text-slate-300">–</span>}
               {cards.map(c => {
                 const ok = mine && legal.includes(c)
@@ -99,6 +101,7 @@ export default function PlayBoard({ deal, declarer: decl0, strain: strain0, name
                   </button>
                 )
               })}
+              </div>
             </div>
           )
         })}

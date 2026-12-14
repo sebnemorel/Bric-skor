@@ -224,7 +224,7 @@ export default function MyGame({ tournament, m, me, back, openStandings }: {
                   <div className="text-2xl font-black leading-none">{r}</div>
                 </div>
                 {!s || s.opponent === null ? (
-                  <div className="text-slate-500">Oturuyorsunuz</div>
+                  <div className="text-slate-500">Bye (bu tur oynamıyorsunuz)</div>
                 ) : (
                   <div className="min-w-0 flex-1">
                     <div className="font-bold">
@@ -270,7 +270,7 @@ export default function MyGame({ tournament, m, me, back, openStandings }: {
                 .map(({ r, rd }) =>
                   rd === null ? (
                     <div key={`bye-${r}`} className="bg-slate-100 px-4 py-2 text-slate-600">
-                      <span className="font-bold text-slate-800">Tur {r}</span> · Oturuyorsunuz (Bye)
+                      <span className="font-bold text-slate-800">Tur {r}</span> · Bye (bu tur oynamıyorsunuz)
                     </div>
                   ) : (
                     <div key={r}>
