@@ -28,6 +28,8 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
 
 - [x] Magic Contest'te "Create current standing" bir kez yapılınca **hep açık kalıyor** (14 Aralık, denendi;
       sonraki turnuvalarda da). Köprü ve hakem paneli sadece MC puanları gelmezse hatırlatıyor.
+- [ ] **Kontrol edilecek:** "Create current standing" **başka bilgisayarlarda da** (kulübün hakem bilgisayarı, Mesut abininki)
+      hep açık kalıyor mu? Şebnem'in bilgisayarında kalıyor. Kalmıyorsa hatırlatma metinlerini "turnuva başında" diye geri al.
 
 ## 🟡 Turnuva günü kolaylıkları
 
