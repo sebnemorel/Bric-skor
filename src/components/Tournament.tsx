@@ -1101,6 +1101,16 @@ export default function Tournament() {
     )
   }
 
+  // turnuva sürerken board sonuçlarını sadece oynayanlar görür (kopya olmasın); hakem ve tek telefonlu turnuva hepsini
+  const visibleBoards = () =>
+    !tournament.cloud || tournament.cloud.adminSecret
+      ? undefined
+      : tournament.myPair
+        ? boardsSeenBy(m, tournament.results, tournament.myPair)
+        : tournament.myTable
+          ? boardsSeenAtTable(tournament.results, tournament.myTable)
+          : new Set<number>()
+
   if (view.kind === 'standings') {
     const backToPlay = () => setView({ kind: 'round' })
     return (
@@ -1110,16 +1120,7 @@ export default function Tournament() {
           m={m}
           back={backToPlay}
           backLabel={tournament.myTable || tournament.myPair ? 'Masama dön' : 'Turlar'}
-          visibleBoards={
-            // turnuva sürerken board sonuçlarını sadece oynayanlar görür (kopya olmasın); hakem ve tek telefonlu turnuva hepsini
-            !tournament.cloud || tournament.cloud.adminSecret
-              ? undefined
-              : tournament.myPair
-                ? boardsSeenBy(m, tournament.results, tournament.myPair)
-                : tournament.myTable
-                  ? boardsSeenAtTable(tournament.results, tournament.myTable)
-                  : new Set<number>()
-          }
+          visibleBoards={visibleBoards()}
         />
         {/* Oynarken sıralamaya bakan oyuncu yukarı çıkmadan masasına dönebilsin */}
         {!tournament.finished && (
@@ -1267,7 +1268,7 @@ export default function Tournament() {
         m={m}
         me={tournament.myPair}
         back={() => setView({ kind: 'round' })}
-        openStandings={() => setView({ kind: 'standings' })}
+        standings={<Standings tournament={tournament} m={m} back={() => setView({ kind: 'round' })} hideBack visibleBoards={visibleBoards()} />}
       />
     )
   }

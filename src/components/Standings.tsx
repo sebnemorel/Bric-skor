@@ -30,7 +30,7 @@ const fold = (t: string) =>
     .toLocaleLowerCase('tr')
     .replace(/[çğıöşü]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[c] ?? c)
 
-export default function Standings({ tournament, m, back, backLabel = 'Turlar', banner, cloudId, visibleBoards }: {
+export default function Standings({ tournament, m, back, backLabel = 'Turlar', banner, cloudId, visibleBoards, hideBack }: {
   tournament: Tournament
   /** buluttaki turnuva kimliği (arşivden açılınca); yoksa tournament.cloud.id */
   cloudId?: string
@@ -40,6 +40,8 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
   banner?: React.ReactNode
   /** turnuva sürerken oyuncunun sonuçlarını görebileceği boardlar (yoksa hepsi) */
   visibleBoards?: Set<number>
+  /** başka bir sayfanın sekmesi olarak gösterilirken geri düğmesi gizlenir */
+  hideBack?: boolean
 }) {
   const [side, setSide] = useState<Side>('ns')
   const [board, setBoard] = useState<number | null>(null)
@@ -76,7 +78,7 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
 
   return (
     <div className="space-y-4">
-      <BackButton onClick={back}>{backLabel}</BackButton>
+      {!hideBack && <BackButton onClick={back}>{backLabel}</BackButton>}
       {banner}
 
       <Card className="flex items-center justify-between gap-3">

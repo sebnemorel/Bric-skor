@@ -29,12 +29,13 @@ const pct = (n: number | null) => (n === null ? '–' : `%${n.toFixed(2)}`)
 const tone = (p: number | null) =>
   p === null ? 'text-slate-400' : p >= 60 ? 'text-emerald-700' : p <= 40 ? 'text-red-700' : 'text-slate-800'
 
-export default function MyGame({ tournament, m, me, back, openStandings }: {
+export default function MyGame({ tournament, m, me, back, standings }: {
   tournament: Tournament
   m: Movement
   me: MyPair
   back: () => void
-  openStandings: () => void
+  /** Sıralama sekmesinin içeriği (sekmeler kaybolmasın diye burada gösterilir) */
+  standings: React.ReactNode
 }) {
   const shared = sharedNumbers(m)
   // hangi oyuncuyum? (1: Kuzey/Doğu, 2: Güney/Batı) — telefonun bağlı olduğu oyuncu
@@ -62,7 +63,7 @@ export default function MyGame({ tournament, m, me, back, openStandings }: {
   const myNames = who(me.side, me.number)
   const meName = idx ? names?.[`${nameSide(shared, me.side)}-${me.number}`]?.[idx === 1 ? 'player1' : 'player2'] : undefined
 
-  const [tab, setTab] = useState<'genel' | 'yon' | 'skor'>('genel')
+  const [tab, setTab] = useState<'genel' | 'yon' | 'skor' | 'sira'>('genel')
   const [boardView, setBoardView] = useState<number | null>(null)
   const [order, setOrder] = useState<'tur' | 'board'>('tur')
 
@@ -128,7 +129,7 @@ export default function MyGame({ tournament, m, me, back, openStandings }: {
           <button
             key={id}
             type="button"
-            onClick={() => (id === 'sira' ? openStandings() : setTab(id))}
+            onClick={() => setTab(id)}
             className={`h-11 rounded-lg leading-tight ${tab === id ? 'bg-white shadow-sm' : 'text-slate-600'}`}
           >
             {t}
@@ -167,7 +168,7 @@ export default function MyGame({ tournament, m, me, back, openStandings }: {
             {g.standing ? (
               <div className="flex items-end justify-between">
                 <div className="text-4xl font-black">%{g.standing.percent.toFixed(2)}</div>
-                <button type="button" onClick={openStandings} className="text-right">
+                <button type="button" onClick={() => setTab('sira')} className="text-right">
                   <div className="text-4xl font-black leading-none">
                     {g.standing.place}
                     <span className="text-lg font-bold">.</span>
@@ -243,6 +244,8 @@ export default function MyGame({ tournament, m, me, back, openStandings }: {
           })}
         </section>
       )}
+
+      {tab === 'sira' && standings}
 
       {tab === 'skor' && (
         <>
