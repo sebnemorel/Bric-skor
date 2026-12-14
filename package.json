@@ -13,6 +13,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
     "@types/qrcode": "^1.5.6",
+    "bridge-dds": "^1.4.0",
     "buffer": "^6.0.3",
     "jsqr": "^1.4.0",
     "mdb-reader": "^3.2.2",

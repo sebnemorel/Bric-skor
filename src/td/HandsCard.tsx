@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { tdPutHands } from '../cloud/api'
 import { useHands } from '../cloud/useHands'
 import HandDiagram from '../components/HandDiagram'
+import DDAnalysis from '../components/DDAnalysis'
 import { parseDlm } from '../hands/deal'
 import type { Movement } from '../tournament/movement'
 import { boardSlots } from '../tournament/results'
@@ -88,7 +89,12 @@ export default function HandsCard({ td, m, resultsCount }: { td: { id: string; a
                   </button>
                 ))}
               </div>
-              {peek !== null && hands.get(peek) && <HandDiagram board={peek} deal={hands.get(peek)!} />}
+              {peek !== null && hands.get(peek) && (
+                <>
+                  <HandDiagram board={peek} deal={hands.get(peek)!} />
+                  <DDAnalysis board={peek} deal={hands.get(peek)!} />
+                </>
+              )}
             </div>
           )}
         </>

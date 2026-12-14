@@ -167,3 +167,7 @@ sonuçta en yüksek ve en düşük hariç, 10'a yuvarlanmış) alınır, her sko
    biçiminde yazar (`4 S x`, `=`, `+1`); düzeltmeleri günceller, silinenleri `Erased` olarak işaretler.
 
 Dosya yapısı: Bridgemate Developer's Guide.
+
+## Kullanılan açık kaynak
+
+- [bridge-dds](https://github.com/bookchris/bridge-dds-js) (Apache-2.0): [DDS](https://github.com/dds-bridge/dds) double dummy çözücüsünün (Bo Haglund, Soren Hein) webassembly hali — Analiz sekmesi.

@@ -44,7 +44,11 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
 - [ ] Tek dokunuşla sonuç seçimi: "= +590, +1 +690, −1 −100…" skorlu düğmeler (şu an − / + ile)
 - [x] El kaydı (SQL 24): hakem paneli "🃏 Eller" → .dlm yükle; eller sunucuda kilitli, bir board bütün masalarca bitince
       (ya da turnuva bitince) açılır; Benim turnuvam, sıralama ve "diğer masalar"da dört el + puanlar + dağıtan/zon
-- [ ] Yapılabilecek kontratlar tablosu ve optimum skor (double dummy hesaplayıcı gerekir) · PBN dosyası da okunsun
+- [x] Benim turnuvam → Bridgemate gibi sekmeler: Genel bakış / Yön kartı / Skor kağıdı (turlara göre, rakip, turun ortalaması) / Sıralama;
+      board sayfası: üstte boardlar, Sonuçlar (aynılar "2x" birleşik, bizim satır sarı, "Atak kartı: Göster") / El dökümü / Analiz
+- [ ] Geçmiş turnuvalar (oyuncuyu turnuvalar arası lisans numarasıyla tanımak gerekir)
+- [x] Analiz: yapılabilecek kontratlar tablosu ve optimum skor (bridge-dds, Apache-2.0 — DDS'in webassembly hali; sadece Analiz açılınca
+      yüklenir); board sayfasının Analiz sekmesinde ve hakem panelindeki Eller kartında · [ ] PBN dosyası da okunsun
       Yapılabilecek kontratlar için double dummy hesaplayıcı gerekir
 - [ ] Analiz: eli kart kart tekrar oynama (uzun vade)
 - [x] **Hakemi çağır** (SQL 22): masadan "🙋 Hakemi çağır" → hakem panelinde kırmızı uyarı + ses/titreşim + sekme başlığı;
