@@ -14,7 +14,7 @@ import { BackButton, Card } from './ui'
 
 type Side = 'ns' | 'ew'
 
-export default function Standings({ tournament, m, back, backLabel = 'Turlar', banner, cloudId }: {
+export default function Standings({ tournament, m, back, backLabel = 'Turlar', banner, cloudId, visibleBoards }: {
   tournament: Tournament
   /** buluttaki turnuva kimliği (arşivden açılınca); yoksa tournament.cloud.id */
   cloudId?: string
@@ -22,6 +22,8 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
   back: () => void
   backLabel?: string
   banner?: React.ReactNode
+  /** turnuva sürerken oyuncunun sonuçlarını görebileceği boardlar (yoksa hepsi) */
+  visibleBoards?: Set<number>
 }) {
   const [side, setSide] = useState<Side>('ns')
   const [board, setBoard] = useState<number | null>(null)
@@ -43,7 +45,9 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
   const activeCategory = category && usedCategories.includes(category) ? category : null
   const list = activeCategory ? rankSubset(all, p => pairCategories(names, pairSide, p).includes(activeCategory), mode) : all
   const prefix = shared ? 'Çift' : side === 'ns' ? 'K-G' : 'D-B'
-  const playedBoards = [...st.boards.keys()]
+  const allBoards = [...st.boards.keys()]
+  const playedBoards = visibleBoards ? allBoards.filter(b => visibleBoards.has(b)) : allBoards
+  const hiddenCount = allBoards.length - playedBoards.length
   const selected = board !== null ? st.boards.get(board) : undefined
   const anyScored = list.some(s => s.top > 0)
 
@@ -139,7 +143,9 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
       <Card className="space-y-3">
         <div className="text-sm font-medium text-slate-500">Board detayları</div>
         {playedBoards.length === 0 ? (
-          <div className="text-sm text-slate-500">Henüz skor girilmedi.</div>
+          <div className="text-sm text-slate-500">
+            {hiddenCount > 0 ? 'Boardları oynadıkça sonuçları burada görünür.' : 'Henüz skor girilmedi.'}
+          </div>
         ) : (
           <div className="flex flex-wrap gap-1.5">
             {playedBoards.map(b => (
@@ -157,7 +163,13 @@ export default function Standings({ tournament, m, back, backLabel = 'Turlar', b
           </div>
         )}
 
-        {selected && board !== null && (
+        {hiddenCount > 0 && (
+          <p className="text-xs text-slate-500">
+            Turnuva sürerken sadece oynadığınız boardların sonuçları görünür; diğerleri turnuva bitince açılır.
+          </p>
+        )}
+
+        {selected && board !== null && playedBoards.includes(board) && (
           <div>
             <div className="mb-2 flex items-center gap-3">
               <BoardDiagram board={board} size="sm" />

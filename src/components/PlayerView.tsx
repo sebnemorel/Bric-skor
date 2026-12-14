@@ -166,12 +166,14 @@ export function PlayerPicker({ tournament, m, onPick, noNames, onLeave, adminCla
 
 // ---------------- Oyuncunun ekranı ----------------
 
-export function PlayerView({ tournament, m, me, openBoard, openStandings, onLeave, codeBox, adminClaim }: {
+export function PlayerView({ tournament, m, me, openBoard, openStandings, openMyGame, onLeave, codeBox, adminClaim }: {
   tournament: Tournament
   m: Movement
   me: MyPair
   openBoard: (round: number, table: number, board: number) => void
   openStandings: () => void
+  /** "Benim turnuvam": skor kartı ve performans */
+  openMyGame?: () => void
   onLeave: () => void
   codeBox?: React.ReactNode
   adminClaim?: React.ReactNode
@@ -329,11 +331,18 @@ export function PlayerView({ tournament, m, me, openBoard, openStandings, onLeav
         </Card>
       )}
 
-      {!(finished && manual === null) && (
-        <button type="button" onClick={openStandings} className="h-11 w-full rounded-2xl bg-amber-400 text-sm font-semibold text-slate-900">
-          🏆 Ara sıralama
-        </button>
-      )}
+      <div className={`grid gap-2 ${openMyGame && !(finished && manual === null) ? 'grid-cols-2' : ''}`}>
+        {openMyGame && (
+          <button type="button" onClick={openMyGame} className="h-11 w-full rounded-2xl bg-white text-sm font-semibold text-emerald-800 shadow-sm ring-1 ring-emerald-200">
+            📋 Benim turnuvam
+          </button>
+        )}
+        {!(finished && manual === null) && (
+          <button type="button" onClick={openStandings} className="h-11 w-full rounded-2xl bg-amber-400 text-sm font-semibold text-slate-900">
+            🏆 Ara sıralama
+          </button>
+        )}
+      </div>
 
       {adminClaim}
 

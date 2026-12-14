@@ -28,8 +28,23 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
 
 - [x] Magic Contest'te "Create current standing" bir kez yapılınca **hep açık kalıyor** (14 Aralık, denendi;
       sonraki turnuvalarda da). Köprü ve hakem paneli sadece MC puanları gelmezse hatırlatıyor.
+- [ ] **İsimler ve Magic Contest (14 Aralık):** Kulüpte isimler turnuvadan önce MC'ye giriliyor, Bridgemate'ler ona göre
+      çalışıyor; ama isimler uygulamanın ekranından da girilebiliyor. Denenecek: MC'ye isim girilmiş bir turnuvanın .bws'si
+      "Magic Contest'ten kur" ile açılınca isimler geliyor mu (bws PlayerNumbers; deneme4'te boştu, MC'ye isim girilmemişti).
+      Gelmezse o .bws'ye bak. Sonra: MC'de sonradan değişen isim uygulamaya; uygulamada girilen isim MC'ye (köprü
+      PlayerNumbers'a Number/Name/Updated yazabilir — MC'nin okuyup okumadığı denenmeli). Şu an köprü MC'ye sadece skor yazıyor.
 - [ ] **Kontrol edilecek:** "Create current standing" **başka bilgisayarlarda da** (kulübün hakem bilgisayarı, Mesut abininki)
       hep açık kalıyor mu? Şebnem'in bilgisayarında kalıyor. Kalmıyorsa hatırlatma metinlerini "turnuva başında" diye geri al.
+
+## 🟣 Bridgemate uygulaması gibi (oyuncunun telefonu) — Mesut abinin isteği, 14 Aralık
+
+- [x] "📋 Benim turnuvam": tur / oynanacak / oynanan board, yüzdem ve sıram, deklaran / yer / defans performansı,
+      skor kartı (board, rakip, kontrat, skor, %), boarda dokununca bütün masaların sonuçları. Oturuş: 1. oyuncu K/D, 2. G/B
+- [x] Kopya güvenliği: turnuva sürerken sıralamadaki board detaylarında sadece oynanan boardlar (hakem hepsini görür)
+- [ ] Tek dokunuşla sonuç seçimi: "= +590, +1 +690, −1 −100…" skorlu düğmeler (şu an − / + ile)
+- [ ] El kaydı: dört el, puanlar, yapılabilecek kontratlar, optimum skor — **Mesut abiye sor: kulübün dağıtım dosyası (PBN) var mı?**
+      Yapılabilecek kontratlar için double dummy hesaplayıcı gerekir
+- [ ] Analiz: eli kart kart tekrar oynama (uzun vade)
 
 ## 🟡 Turnuva günü kolaylıkları
 

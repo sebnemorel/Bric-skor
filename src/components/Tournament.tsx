@@ -35,6 +35,8 @@ import { PairEditor, PairsView } from './Pairs'
 import { nameSide, pairNames, type Side } from '../tournament/pairs'
 import { dative } from '../tr'
 import Standings from './Standings'
+import MyGame from './MyGame'
+import { boardsSeenAtTable, boardsSeenBy } from '../tournament/myGame'
 import TimerBar from '../timer/TimerBar'
 import { BackButton, Card, RoundButton, ScoreBoxes } from './ui'
 
@@ -922,6 +924,7 @@ type View =
   | { kind: 'table'; table: number }
   | { kind: 'board'; table: number; board: number }
   | { kind: 'standings' }
+  | { kind: 'mygame' }
   | { kind: 'pickTable' }
   | { kind: 'pickPlayer' }
   | { kind: 'pairs' }
@@ -1089,7 +1092,22 @@ export default function Tournament() {
     const backToPlay = () => setView({ kind: 'round' })
     return (
       <>
-        <Standings tournament={tournament} m={m} back={backToPlay} backLabel={tournament.myTable || tournament.myPair ? 'Masama dön' : 'Turlar'} />
+        <Standings
+          tournament={tournament}
+          m={m}
+          back={backToPlay}
+          backLabel={tournament.myTable || tournament.myPair ? 'Masama dön' : 'Turlar'}
+          visibleBoards={
+            // turnuva sürerken board sonuçlarını sadece oynayanlar görür (kopya olmasın); hakem ve tek telefonlu turnuva hepsini
+            !tournament.cloud || tournament.cloud.adminSecret
+              ? undefined
+              : tournament.myPair
+                ? boardsSeenBy(m, tournament.results, tournament.myPair)
+                : tournament.myTable
+                  ? boardsSeenAtTable(tournament.results, tournament.myTable)
+                  : new Set<number>()
+          }
+        />
         {/* Oynarken sıralamaya bakan oyuncu yukarı çıkmadan masasına dönebilsin */}
         {!tournament.finished && (
           <>
@@ -1229,6 +1247,18 @@ export default function Tournament() {
     )
   }
 
+  if (view.kind === 'mygame' && tournament.myPair) {
+    return (
+      <MyGame
+        tournament={tournament}
+        m={m}
+        me={tournament.myPair}
+        back={() => setView({ kind: 'round' })}
+        openStandings={() => setView({ kind: 'standings' })}
+      />
+    )
+  }
+
   if (tournament.myPair) {
     return (
       <PlayerView
@@ -1240,6 +1270,7 @@ export default function Tournament() {
           setView({ kind: 'board', table, board })
         }}
         openStandings={() => setView({ kind: 'standings' })}
+        openMyGame={() => setView({ kind: 'mygame' })}
         onLeave={() => replace(null)}
         adminClaim={tableLocked && tournament.cloud ? <AdminClaim code={tournament.cloud.code} onClaim={claimAdmin} /> : undefined}
         codeBox={
