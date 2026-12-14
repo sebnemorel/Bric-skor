@@ -39,6 +39,7 @@ import MyGame from './MyGame'
 import { boardsSeenAtTable, boardsSeenBy } from '../tournament/myGame'
 import TimerBar from '../timer/TimerBar'
 import { BackButton, Card, RoundButton, ScoreBoxes } from './ui'
+import { RoundSummary } from './RoundSummary'
 
 const MINUTES_PER_BOARD = 7.5
 
@@ -843,6 +844,10 @@ function BoardEntry({ tournament, m, round, table, board, isAdmin, back, save, r
           {justSaved ? '✓ Onaylandı ve kaydedildi.' : '🔒 Bu skor onaylandı.'} Değişiklik gerekirse hakeme söyleyin.
         </Card>
         <ResultSummary board={board} entry={resultToEntry(existing)} nsScore={existing.nsScore} nsLabel={nsLabel} ewLabel={ewLabel} />
+        {/* turun son boardu da girildi: tur özeti ve sonraki masa */}
+        {justSaved && !next && a.boards.every(b => tournament.results[resultKey(b, a.ns)]) && (
+          <RoundSummary m={m} results={tournament.results} round={round} table={table} me={tournament.myPair} myTable={tournament.myTable} />
+        )}
         <button
           type="button"
           className="h-14 w-full rounded-2xl border border-emerald-700 bg-white text-lg font-semibold text-emerald-800"

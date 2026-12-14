@@ -42,15 +42,15 @@ _Son düzenleme: 13 Aralık 2026. Açık işler önceliğe göre; teknik ayrınt
       skor kartı (board, rakip, kontrat, skor, %), boarda dokununca bütün masaların sonuçları. Oturuş: 1. oyuncu K/D, 2. G/B
 - [x] Kopya güvenliği: turnuva sürerken sıralamadaki board detaylarında sadece oynanan boardlar (hakem hepsini görür)
 - [ ] Tek dokunuşla sonuç seçimi: "= +590, +1 +690, −1 −100…" skorlu düğmeler (şu an − / + ile)
-- [ ] El kaydı: dört el, puanlar, yapılabilecek kontratlar, optimum skor — **Mesut abiye sor: kulübün dağıtım dosyası (PBN) var mı?**
+- [ ] El kaydı: dört el, puanlar, yapılabilecek kontratlar, optimum skor — kulüpte Duplimate **.dlm** dosyası var, Mesut abi örnek atacak (14 Aralık)
       Yapılabilecek kontratlar için double dummy hesaplayıcı gerekir
 - [ ] Analiz: eli kart kart tekrar oynama (uzun vade)
 - [x] **Hakemi çağır** (SQL 22): masadan "🙋 Hakemi çağır" → hakem panelinde kırmızı uyarı + ses/titreşim + sekme başlığı;
       hakem isterse "Gidiyorum" (masada "Hakem geliyor"); masadakiler "Hakem geldi ✓" ile kapatır, 15 dk sonra kendiliğinden düşer
 - [x] **İlk atak kartı** (SQL 23): oyuncu girişinde zorunlu (önce renk, sonra kart açılır; "Güney atar" yazar); hakem düzeltmesinde
       isteğe bağlı; onay ekranında, board sonuçlarında, skor kartında "· ♠A"; köprü MC'ye LeadCard olarak yazar ("SA", "H10")
-- [ ] **Kalan boardlar**: turun içinde "bu turda 2 board kaldı" _(RemainingBoards)_ — kolay
-- [ ] **Skor özeti** (score recap): tur bitince o turdaki skorların özeti, sonraki masaya geçmeden önce _(ScoreRecap)_ — kolay
+- [x] **Kalan boardlar**: oyuncu ve masa ekranında "Bu turda 2 board kaldı · 1 girildi" / "✓ Bu turun bütün boardları girildi"
+- [x] **Tur özeti**: turun son boardu onaylanınca o turun skorları (kontrat, ilk atak, K-G, %) ve "Tur 4 · sonraki masanız: Masa 3, K-G"
 - [ ] **Board sırası kontrolü**: yanlış boarda skor girilmesin, "Board 7'yi mi oynadınız?" _(BoardOrderVerification)_ — orta
 - [ ] Masada oyuncu numarası girme → aşağıda "Masalardan lisans numarası girme" maddesi _(PlayerNumberEntry)_
 - [ ] Deklarasyon ve oyunun kaydı (bütün deklarasyon, oynanan her kart) _(RecordBidding / RecordPlay)_ — çok büyük, uzun vade

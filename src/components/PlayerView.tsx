@@ -12,6 +12,7 @@ import type { Tournament } from '../tournament/storage'
 import { dative } from '../tr'
 import { Card, RoundButton } from './ui'
 import TdCallButton from './TdCallButton'
+import { RemainingBoards } from './RoundSummary'
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
 const range = (b: number[]) => (b.length === 1 ? `${b[0]}` : `${b[0]}–${b[b.length - 1]}`)
@@ -290,6 +291,8 @@ export function PlayerView({ tournament, m, me, openBoard, openStandings, openMy
               Boardlar: <b className="text-slate-900">{range(s.a.boards)}</b>
             </div>
           </Card>
+
+          {canEnter && <RemainingBoards boards={s.a.boards} ns={s.a.ns} results={tournament.results} />}
 
           <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
             {s.a.boards.map(b => {

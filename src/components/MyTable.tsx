@@ -15,6 +15,7 @@ import type { Tournament } from '../tournament/storage'
 import { ablative, dative } from '../tr'
 import { Card, RoundButton } from './ui'
 import TdCallButton from './TdCallButton'
+import { RemainingBoards } from './RoundSummary'
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
 const range = (b: number[]) => (b.length === 1 ? `${b[0]}` : `${b[0]}–${b[b.length - 1]}`)
@@ -224,6 +225,8 @@ export function MyTableView({ tournament, m, table, openBoard, openStandings, on
               )}
             </div>
           </Card>
+
+          <RemainingBoards boards={a.boards} ns={a.ns} results={tournament.results} />
 
           <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
             {a.boards.map(b => {
